@@ -1,0 +1,24 @@
+Cold Clean-Install Launch: store_ready=222.6 ms | idle_RSS=99.9 MB | idle_CPU=0.0% | console_warnings=0
+Warm Launch #1: store_ready=2.0 ms | idle_RSS=100.0 MB | idle_CPU=0.0% | console_warnings=0
+Warm Launch #2: store_ready=2.4 ms | idle_RSS=99.6 MB | idle_CPU=0.0% | console_warnings=0
+Checking launched app PID 78603
+PASS: installed app launched with its full-size window and a new local journal: /Users/mangtay/Trading_journals/macos/build/local/Liquidity Edge.app
+Starting recording with the Time Profiler template. Launching process: Liquidity Edge. Time limit: 8.0 s
+Ctrl-C to stop the recording
+Reached specified time limit, ending recording...
+Recording completed. Saving output file...
+Output file saved as: le-time-profiler.trace
+Starting recording with the Leaks template. Launching process: Liquidity Edge. Time limit: 8.0 s
+Ctrl-C to stop the recording
+Reached specified time limit, ending recording...
+Run issues were detected (trace is still ready to be viewed):
+* [Error] Failed to attach to target process
+
+	* [Error] Failed to attach to target process.
+
+* [Error] An error occurred trying to capture Leaks data.
+
+	* [Error] Unable to acquire required task port (78653:0)
+
+Recording failed with errors. Saving output file...
+Output file saved as: le-leaks.trace

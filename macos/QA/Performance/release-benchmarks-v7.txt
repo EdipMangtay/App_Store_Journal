@@ -1,0 +1,14 @@
+Journivex 7.0.0 — Release (-O) Deterministic Performance Benchmarks
+Hardware: 12 cores (6 P-cores)
+Baseline RSS: 6.8 MB
+--------------------------------------------------------------------------------
+n=     0 | Perf+Curve:   0.08 ms | Search:   0.44 ms | Explorer:   0.03 ms | EquityLab:   0.07 ms | StratCmp:   0.08 ms | Insights:   0.05 ms | Process:  0.10 ms | Risk:  0.11 ms | CSV RT: 2.29 ms | PDF: n/a | RSS: 8.8 MB
+n=    10 | Perf+Curve:   0.05 ms | Search:   6.47 ms | Explorer:   0.02 ms | EquityLab:   0.24 ms | StratCmp:   0.11 ms | Insights:   2.19 ms | Process:  0.04 ms | Risk:  0.11 ms | CSV RT: 4.63 ms | PDF: n/a | RSS: 11.8 MB
+n=   100 | Perf+Curve:   0.04 ms | Search:   3.36 ms | Explorer:   0.02 ms | EquityLab:   0.43 ms | StratCmp:   0.15 ms | Insights:   1.67 ms | Process:  0.07 ms | Risk:  0.47 ms | CSV RT: 24.56 ms | PDF: 94.29 ms | RSS: 31.5 MB
+n=  1000 | Perf+Curve:   0.21 ms | Search:  20.30 ms | Explorer:   0.19 ms | EquityLab:   2.31 ms | StratCmp:   0.71 ms | Insights:   4.22 ms | Process:  0.31 ms | Risk:  3.32 ms | CSV RT: 179.78 ms | PDF: 14.90 ms | RSS: 93.9 MB
+n=  5000 | Perf+Curve:   1.22 ms | Search:  93.56 ms | Explorer:   0.59 ms | EquityLab:   9.45 ms | StratCmp:   3.63 ms | Insights:  17.80 ms | Process:  1.74 ms | Risk: 15.01 ms | CSV RT: 878.72 ms | PDF: n/a | RSS: 342.2 MB
+n= 10000 | Perf+Curve:   2.61 ms | Search: 197.65 ms | Explorer:   1.23 ms | EquityLab:  19.96 ms | StratCmp:   7.82 ms | Insights:  36.63 ms | Process:  4.88 ms | Risk: 33.56 ms | CSV RT: 1845.19 ms | PDF: n/a | RSS: 662.5 MB
+n= 50000 | Perf+Curve:  14.45 ms | Search: 957.64 ms | Explorer:   6.79 ms | EquityLab:  99.80 ms | StratCmp:  44.81 ms | Insights: 200.36 ms | Process: 35.08 ms | Risk: 97.94 ms | CSV RT: skipped | PDF: n/a | RSS: 317.5 MB
+--------------------------------------------------------------------------------
+Store Ops (n=1,000): BatchInsert=269.22 ms | SingleEntry=83.39 ms | SingleEdit=81.23 ms | AvgAccountSwitch(40x)=72.43 ms | JSONBackup=46.88 ms (2240 KB) | JSONRestore=693.22 ms | ColdStoreReopen=83.82 ms
+Repeated Account Switch Memory (40x): 349.5 MB -> 350.9 MB (delta +1.4 MB)

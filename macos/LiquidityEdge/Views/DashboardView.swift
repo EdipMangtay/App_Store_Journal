@@ -31,7 +31,7 @@ struct DashboardView: View {
         let component: Calendar.Component? = period == "TODAY" ? .day : period == "THIS WEEK" ? .weekOfYear : period == "THIS MONTH" ? .month : nil
         let filtered: [TradeRecord]
         if let component, let interval = c.dateInterval(of: component, for: Date()) {
-            filtered = store.scopedTrades.filter { $0.date >= interval.start && $0.date < interval.end }
+            filtered = store.scopedTrades.filter { $0.realizedDate >= interval.start && $0.realizedDate < interval.end }
         } else {
             filtered = store.scopedTrades
         }
@@ -118,8 +118,12 @@ struct DashboardView: View {
 
     private func headerSection(_ p: Performance) -> some View {
         let prof = store.preferences.traderProfile
-        let balance = store.selectedAccount.startingBalance + store.scopedPerformance.netPnL
-        let subtitleText = "\(store.selectedAccount.displayName) · \(Format.money(balance, currency: store.accountCurrency)) · \(prof.combinationTitle)"
+        let recordedBal = store.scopedRisk.balance
+        let hasCashFlows = (store.scopedRisk.totalDeposits > 0 || store.scopedRisk.totalWithdrawals > 0)
+        let balanceLabel = hasCashFlows
+            ? "\(L10n.tr("Kayıtlı Bakiye", en: "Recorded Balance")) \(Format.money(recordedBal, currency: store.accountCurrency)) (\(L10n.tr("İşlem", en: "Trading")) \(Format.money(store.scopedRisk.tradingBalance, currency: store.accountCurrency)))"
+            : Format.money(recordedBal, currency: store.accountCurrency)
+        let subtitleText = "\(store.selectedAccount.displayName) · \(balanceLabel) · \(prof.combinationTitle)"
 
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .bottom, spacing: 16) {
@@ -348,7 +352,12 @@ struct DashboardView: View {
             )
 
             HStack {
-                Text(L10n.tr("Doğrusal kayıt sırası · Gerçekleşen değerler yumuşatılmaz", en: "Linear chronological sequence · Actual unsmoothed values"))
+                Text(p.missingExitTimestampCount > 0
+                     ? L10n.tr(
+                        "Kapanış sırası · \(p.missingExitTimestampCount) kayıt çıkış zamanı olmadan giriş tarihine göre sıralandı",
+                        en: "Exit-date sequence · \(p.missingExitTimestampCount) record(s) without exit time ordered by entry date"
+                     )
+                     : L10n.tr("Gerçekleşen kapanış sırası · Değerler yumuşatılmaz", en: "Realized exit chronology · Actual unsmoothed values"))
                     .font(EdgeType.caption)
                     .foregroundStyle(Palette.tertiary)
                 Spacer()
@@ -693,14 +702,16 @@ struct DashboardLayoutEditor: View {
         ("balance", "Recorded Balance")
     ]
 
-    private let availableWidgets: [(key: String, title: String)] = [
-        ("Process", "Süreç ve Disiplin"),
-        ("Strategy", "Strateji Özeti"),
-        ("Risk & R", "Birikimli R ve Düşüş"),
-        ("Rolling", "Hareketli Kazanma Oranı"),
-        ("Timing", "Giriş Saati Isı Haritası"),
-        ("Metrics", "Tüm Performans Ölçütleri")
-    ]
+    private var availableWidgets: [(key: String, title: String)] {
+        [
+            ("Process", L10n.tr("Süreç ve Disiplin", en: "Process & Discipline")),
+            ("Strategy", L10n.tr("Strateji Özeti", en: "Strategy Breakdown")),
+            ("Risk & R", L10n.tr("Birikimli R ve Düşüş", en: "Cumulative R & Drawdown")),
+            ("Rolling", L10n.tr("Hareketli Kazanma Oranı", en: "Rolling Win Rate")),
+            ("Timing", L10n.tr("Giriş Saati Isı Haritası", en: "Entry Timing Heatmap")),
+            ("Metrics", L10n.tr("Tüm Performans Ölçütleri", en: "All Performance Metrics"))
+        ]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {

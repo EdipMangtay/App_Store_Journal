@@ -90,7 +90,10 @@ struct TradeRows: View {
     static func performDeleteTrade(_ trade: TradeRecord, in store: JournalStore) -> Bool {
         if ConfirmDialog.confirm(
             title: "Delete this trade and its screenshots?",
-            message: "\(trade.instrument) (\(Format.money(trade.netPnL, currency: store.currency(for: trade.id)))) kaydı silinecek. Silme öncesi otomatik yerel yedek oluşturulur.",
+            message: L10n.tr(
+                "\(trade.instrument) (\(Format.money(trade.netPnL, currency: store.currency(for: trade.id)))) kaydı silinecek. Silme öncesi otomatik yerel yedek oluşturulur.",
+                en: "\(trade.instrument) (\(Format.money(trade.netPnL, currency: store.currency(for: trade.id)))) will be deleted. An automatic local recovery snapshot is created first."
+            ),
             confirmTitle: "Delete trade",
             destructive: true
         ) {
@@ -249,6 +252,7 @@ struct TradesView: View {
 
     @State private var viewMode: ViewMode = .table
     @State private var filter = TradeFilter()
+    @State private var debouncedQuery = ""
     @State private var outcome = "All"
     @State private var selection: Set<TradeRecord.ID> = []
     @State private var showInspector: Bool
@@ -259,6 +263,9 @@ struct TradesView: View {
     @State private var statusBanner: String?
     @State private var showBatchTagPopover = false
     @State private var batchTagText = ""
+    @State private var cachedResultKey = ""
+    @State private var cachedRows: [TradeRecord] = []
+    @State private var cachedPerf = Performance()
 
     init(
         initialQuery: String = "",
@@ -272,8 +279,20 @@ struct TradesView: View {
         _showInspector = State(initialValue: initialInspectorOpen)
     }
 
-    private var filteredTrades: [TradeRecord] {
-        let base = filter.isEmpty ? store.scopedTrades : filter.apply(store.scopedTrades, calendar: store.preferences.calendar)
+    private var effectiveFilter: TradeFilter {
+        var f = filter
+        f.query = debouncedQuery
+        return f
+    }
+
+    private var resultCacheKey: String {
+        let sortDesc = sortOrder.map { "\($0.keyPath)-\($0.order == .forward ? "a" : "d")" }.joined(separator: ",")
+        return "\(store.revision)-\(store.selectedAccount.id.uuidString)-\(effectiveFilter.hashValue)-\(outcome)-\(sortDesc)-\(store.preferences.timezone)"
+    }
+
+    private func computeRowsAndPerf() -> ([TradeRecord], Performance) {
+        let active = effectiveFilter
+        let base = active.isEmpty ? store.scopedTrades : active.apply(store.scopedTrades, calendar: store.preferences.calendar)
         let outcomeFiltered: [TradeRecord]
         switch outcome {
         case "Wins": outcomeFiltered = base.filter(\.isWin)
@@ -282,19 +301,23 @@ struct TradesView: View {
         case "Compliant": outcomeFiltered = base.filter(\.compliant)
         default: outcomeFiltered = base
         }
-        return outcomeFiltered.sorted(using: sortOrder)
+        let sorted = outcomeFiltered.sorted(using: sortOrder)
+        let perf = (active.isEmpty && outcome == "All") ? store.scopedPerformance : AnalyticsEngine.performance(sorted)
+        return (sorted, perf)
     }
 
-    private var inspectedTrade: TradeRecord? {
-        if let firstSelected = selection.first, let match = filteredTrades.first(where: { $0.id == firstSelected }) {
+    private func inspectedTrade(in rows: [TradeRecord]) -> TradeRecord? {
+        if let firstSelected = selection.first, let match = rows.first(where: { $0.id == firstSelected }) {
             return match
         }
-        return filteredTrades.first
+        return rows.first
     }
 
     var body: some View {
-        let rows = filteredTrades
-        let perf = (filter.isEmpty && outcome == "All") ? store.scopedPerformance : AnalyticsEngine.performance(rows)
+        let key = resultCacheKey
+        let computed: ([TradeRecord], Performance) = (cachedResultKey == key) ? (cachedRows, cachedPerf) : computeRowsAndPerf()
+        let rows = computed.0
+        let perf = computed.1
 
         Color.clear
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
@@ -379,7 +402,7 @@ struct TradesView: View {
                             .frame(minHeight: 0, maxHeight: .infinity)
                             .overlay(alignment: .topLeading) {
                                 TradeInspectorView(
-                                    trade: inspectedTrade,
+                                    trade: inspectedTrade(in: rows),
                                     onEdit: { trade in
                                         presentRootSheet?(.tradeEditor(EditorRoute(record: trade, startInAdvanced: true)))
                                     },
@@ -402,7 +425,10 @@ struct TradesView: View {
             .background(Palette.canvas)
             .clipped()
         .onAppear {
-            if !initialQuery.isEmpty { filter.query = initialQuery }
+            if !initialQuery.isEmpty {
+                filter.query = initialQuery
+                debouncedQuery = initialQuery
+            }
             if tourManager?.isActive == true && tourManager?.currentStep == .tradingJournal {
                 viewMode = .table
                 showInspector = true
@@ -412,7 +438,24 @@ struct TradesView: View {
             }
         }
         .onChange(of: initialQuery) { _, value in
-            if !value.isEmpty { filter.query = value }
+            if !value.isEmpty {
+                filter.query = value
+                debouncedQuery = value
+            }
+        }
+        .task(id: filter.query) {
+            if store.scopedTrades.count > 250 && !filter.query.isEmpty {
+                try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
+            }
+            debouncedQuery = filter.query
+        }
+        .task(id: key) {
+            guard cachedResultKey != key else { return }
+            let next = computeRowsAndPerf()
+            cachedRows = next.0
+            cachedPerf = next.1
+            cachedResultKey = key
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleInspector)) { _ in
             showInspector.toggle()

@@ -155,7 +155,11 @@ struct ReviewEditor: View {
     @State private var error: String?
     @State private var exportedURL: URL?
     init(initial: ReviewDraft) { _draft = State(initialValue: initial) }
-    private var interval: DateInterval { store.preferences.calendar.dateInterval(of: draft.period == "Daily" ? .day : draft.period == "Monthly" ? .month : .weekOfYear, for: draft.date)! }
+    private var interval: DateInterval {
+        let comp: Calendar.Component = draft.period == "Daily" ? .day : draft.period == "Monthly" ? .month : .weekOfYear
+        return store.preferences.calendar.dateInterval(of: comp, for: draft.date)
+            ?? DateInterval(start: store.preferences.calendar.startOfDay(for: draft.date), duration: 86_400)
+    }
     private var sheetSize: CGSize {
         let screen = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.size ?? CGSize(width: 1200, height: 900)
         return CGSize(width: min(880, max(680, screen.width - 100)), height: min(850, max(480, screen.height - 90)))

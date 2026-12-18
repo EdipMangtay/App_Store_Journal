@@ -7,10 +7,12 @@ import AppKit
     let tourManager = ProductTourManager()
 
     init() {
-        let hasTestDir = ProcessInfo.processInfo.environment["JOURNAL_TEST_DATA_DIR"] != nil
-        tourManager.wasPreviouslyStartedAtLaunch = !hasTestDir && UserDefaults.standard.bool(forKey: "journal.started")
+        let env = ProcessInfo.processInfo.environment
+        let hasTestDir = env["JOURNAL_TEST_DATA_DIR"] != nil
+        let launchDemo = env["JOURNAL_LAUNCH_DEMO"] == "1"
+        tourManager.wasPreviouslyStartedAtLaunch = !hasTestDir && !launchDemo && UserDefaults.standard.bool(forKey: "journal.started")
         tourManager.sanitizeInterruptedStateOnLaunch()
-        load(demo: false)
+        load(demo: launchDemo)
     }
 
     func load(demo: Bool) {
@@ -356,8 +358,14 @@ private struct MainWindowReopenBridge: View {
                 Button(L10n.tr("Destek ve Dokümantasyon", en: "Support & Documentation")) {
                     NSWorkspace.shared.open(AppAttribution.supportURL)
                 }
+                Button(L10n.tr("Ürün Deposu (GitHub)", en: "Product Repository (GitHub)")) {
+                    NSWorkspace.shared.open(AppAttribution.repositoryURL)
+                }
                 Button(L10n.tr("Hata Bildirimi (GitHub Issues)", en: "Report an Issue (GitHub)")) {
                     NSWorkspace.shared.open(AppAttribution.issuesURL)
+                }
+                Button(L10n.tr("Lisans Sözleşmesi (Apple EULA)", en: "License Agreement (Apple EULA)")) {
+                    NSWorkspace.shared.open(AppAttribution.licenseAgreementURL)
                 }
                 Button(L10n.tr("E-posta ile Destek (\(AppAttribution.supportEmail))", en: "Email Support (\(AppAttribution.supportEmail))")) {
                     NSWorkspace.shared.open(AppAttribution.supportMailtoURL)

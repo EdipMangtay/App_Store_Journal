@@ -3,7 +3,15 @@ import Accelerate
 
 struct Performance: Equatable, Sendable {
     var count = 0, wins = 0, losses = 0, breakevens = 0, rCount = 0
-    var netPnL = 0.0, totalR = 0.0, grossProfit = 0.0, grossLoss = 0.0, totalFees = 0.0
+    var netPnL = 0.0, totalR = 0.0
+    /// Monetary accounting across ALL trades (including manually classified breakeven trades with commissions/slippage).
+    /// Satisfies exact reconciliation: `grossProfit - grossLoss == netPnL`.
+    var grossProfit = 0.0, grossLoss = 0.0, totalFees = 0.0
+    /// Classified outcome sums (matching denominators `wins`, `losses`, `breakevens`).
+    /// Satisfies exact reconciliation: `classifiedWinPnL - classifiedLossPnL + breakevenNetPnL == netPnL`.
+    var classifiedWinPnL = 0.0, classifiedLossPnL = 0.0, breakevenNetPnL = 0.0
+    /// Number of records missing a valid closing timestamp (`exitDate`).
+    var missingExitTimestampCount = 0
     var averageWinner = 0.0, averageLoser = 0.0, averageWinningR: Double?
     var bestTrade = 0.0, worstTrade = 0.0, maxDrawdown = 0.0
     var currentWinStreak = 0, currentLossStreak = 0, longestWinStreak = 0, longestLossStreak = 0
@@ -13,14 +21,16 @@ struct Performance: Equatable, Sendable {
     var lossRate: Double { count > 0 ? Double(losses) / Double(count) * 100 : 0 }
     var breakevenRate: Double { count > 0 ? Double(breakevens) / Double(count) * 100 : 0 }
     var decidedWinRate: Double { decidedCount > 0 ? Double(wins) / Double(decidedCount) * 100 : 0 }
+    var decidedWinRateOptional: Double? { decidedCount > 0 ? Double(wins) / Double(decidedCount) * 100 : nil }
     var profitFactor: Double? { grossLoss > 0 ? grossProfit / grossLoss : nil }
     var expectancy: Double { count > 0 ? netPnL / Double(count) : 0 }
     var averageR: Double? { rCount > 0 ? totalR / Double(rCount) : nil }
     var recoveryFactor: Double? { maxDrawdown > 0 ? netPnL / maxDrawdown : nil }
-    var payoffRatio: Double? { averageLoser < 0 ? averageWinner / abs(averageLoser) : nil }
+    var payoffRatio: Double? { (wins > 0 && losses > 0 && averageLoser < 0) ? averageWinner / abs(averageLoser) : nil }
 }
 struct CurvePoint: Identifiable, Equatable, Sendable {
     var id: Int, date: Date, equity: Double, r: Double, drawdown: Double, rollingWinRate: Double
+    var hasExplicitExitDate: Bool = true
 }
 struct MetricGroup: Identifiable, Equatable, Sendable {
     var name: String, performance: Performance
@@ -113,9 +123,9 @@ enum AnalyticsEngine {
         }
     }
 
-    static func ordered(_ trades: [TradeRecord]) -> [TradeRecord] {
+    /// Deterministic ascending entry-timestamp order `(entryDate, id)` for entry timing & session inspection.
+    static func orderedByEntry(_ trades: [TradeRecord]) -> [TradeRecord] {
         guard trades.count > 1 else { return trades }
-        // Fast path: check if already sorted ascending before allocating a sorted copy
         var isSorted = true
         for i in 1..<trades.count {
             let prev = trades[i - 1], curr = trades[i]
@@ -128,11 +138,40 @@ enum AnalyticsEngine {
         return trades.sorted { $0.date == $1.date ? compareUUID($0.id, $1.id) : $0.date < $1.date }
     }
 
-    /// Zero-allocation in-place accumulator for pre-sorted TradeRecord streams.
-    /// Eliminates copying ~500-byte TradeRecord structs into intermediate bucket arrays.
+    /// Deterministic ascending realized-chronology order `(realizedDate, entryDate, id)`.
+    /// Uses actual `exitDate` when recorded; falls back to entry `date` without fabricating closing times.
+    static func orderedByRealizedDate(_ trades: [TradeRecord]) -> [TradeRecord] {
+        guard trades.count > 1 else { return trades }
+        @inline(__always)
+        func comesBefore(_ a: TradeRecord, _ b: TradeRecord) -> Bool {
+            let ra = a.realizedDate, rb = b.realizedDate
+            if ra != rb { return ra < rb }
+            if a.date != b.date { return a.date < b.date }
+            return compareUUID(a.id, b.id)
+        }
+        var isSorted = true
+        for i in 1..<trades.count {
+            if comesBefore(trades[i], trades[i - 1]) {
+                isSorted = false
+                break
+            }
+        }
+        if isSorted { return trades }
+        return trades.sorted(by: comesBefore)
+    }
+
+    /// Default chronological sequence for realized performance, drawdown, and equity curves.
+    static func ordered(_ trades: [TradeRecord]) -> [TradeRecord] {
+        orderedByRealizedDate(trades)
+    }
+
+    /// Zero-allocation in-place accumulator for realized-chronology TradeRecord streams.
+    /// Separates outcome classification (Win / Loss / Breakeven) from monetary accounting (grossProfit / grossLoss).
     private struct PerformanceAccumulator {
         var count = 0, wins = 0, losses = 0, breakevens = 0, rCount = 0
         var netPnL = 0.0, totalR = 0.0, grossProfit = 0.0, grossLoss = 0.0, totalFees = 0.0
+        var classifiedWinPnL = 0.0, classifiedLossPnL = 0.0, breakevenNetPnL = 0.0
+        var missingExitTimestampCount = 0
         var best = -Double.infinity, worst = Double.infinity, maxDrawdown = 0.0
         var equity = 0.0, peak = 0.0
         var currentWinStreak = 0, currentLossStreak = 0, longestWinStreak = 0, longestLossStreak = 0
@@ -144,26 +183,34 @@ enum AnalyticsEngine {
         @inline(__always)
         mutating func add(_ t: TradeRecord) {
             count += 1
+            if !t.hasValidExitTimestamp { missingExitTimestampCount += 1 }
             let n = t.netPnL.isFinite ? t.netPnL : 0.0
-            let fee = (t.fees.isFinite && t.fees >= 0) ? t.fees : 0.0
+            let fee = t.sanitizedFees
             netPnL += n
             totalFees += fee
+            // Monetary accounting is strictly sign-based across ALL trades (including classified BE trades with fees/slippage).
+            if n > 0 { grossProfit += n }
+            else if n < 0 { grossLoss += abs(n) }
             if n > best { best = n }
             if n < worst { worst = n }
+            // Outcome classification stays strictly orthogonal to monetary gross profit/loss.
             if t.isBreakevenOutcome {
                 breakevens += 1
+                breakevenNetPnL += n
                 currentWinStreak = 0; currentLossStreak = 0
             } else if t.isWin {
-                wins += 1; grossProfit += n
+                wins += 1
+                classifiedWinPnL += n
                 currentWinStreak += 1; currentLossStreak = 0
-                if let r = t.rMultiple, r.isFinite { winRSum += r; winRCount += 1 }
+                if let r = t.sanitizedRMultiple { winRSum += r; winRCount += 1 }
             } else {
-                losses += 1; grossLoss += abs(n)
+                losses += 1
+                classifiedLossPnL += abs(n)
                 currentLossStreak += 1; currentWinStreak = 0
             }
             if currentWinStreak > longestWinStreak { longestWinStreak = currentWinStreak }
             if currentLossStreak > longestLossStreak { longestLossStreak = currentLossStreak }
-            if let r = t.rMultiple, r.isFinite { totalR += r; rCount += 1 }
+            if let r = t.sanitizedRMultiple { totalR += r; rCount += 1 }
             equity += n
             if equity > peak { peak = equity }
             let dd = peak - equity
@@ -181,12 +228,20 @@ enum AnalyticsEngine {
             guard count > 0 else { return Performance() }
             var p = Performance()
             p.count = count; p.wins = wins; p.losses = losses; p.breakevens = breakevens; p.rCount = rCount
-            p.netPnL = netPnL; p.totalR = totalR; p.grossProfit = grossProfit; p.grossLoss = grossLoss; p.totalFees = totalFees
-            p.averageWinner = wins > 0 ? grossProfit / Double(wins) : 0
-            p.averageLoser = losses > 0 ? -grossLoss / Double(losses) : 0
+            p.netPnL = netPnL.isFinite ? netPnL : 0
+            p.totalR = totalR.isFinite ? totalR : 0
+            p.grossProfit = grossProfit.isFinite ? grossProfit : 0
+            p.grossLoss = grossLoss.isFinite ? grossLoss : 0
+            p.totalFees = totalFees.isFinite ? totalFees : 0
+            p.classifiedWinPnL = classifiedWinPnL.isFinite ? classifiedWinPnL : 0
+            p.classifiedLossPnL = classifiedLossPnL.isFinite ? classifiedLossPnL : 0
+            p.breakevenNetPnL = breakevenNetPnL.isFinite ? breakevenNetPnL : 0
+            p.missingExitTimestampCount = missingExitTimestampCount
+            p.averageWinner = wins > 0 ? p.classifiedWinPnL / Double(wins) : 0
+            p.averageLoser = losses > 0 ? -p.classifiedLossPnL / Double(losses) : 0
             p.bestTrade = best.isFinite ? best : 0
             p.worstTrade = worst.isFinite ? worst : 0
-            p.maxDrawdown = maxDrawdown
+            p.maxDrawdown = maxDrawdown.isFinite ? maxDrawdown : 0
             p.currentWinStreak = currentWinStreak; p.currentLossStreak = currentLossStreak
             p.longestWinStreak = longestWinStreak; p.longestLossStreak = longestLossStreak
             p.compliance = Double(valid) / Double(count) * 100
@@ -201,21 +256,23 @@ enum AnalyticsEngine {
     static func performance(_ trades: [TradeRecord]) -> Performance {
         guard !trades.isEmpty else { return Performance() }
         var acc = PerformanceAccumulator()
-        for t in ordered(trades) { acc.add(t) }
+        for t in orderedByRealizedDate(trades) { acc.add(t) }
         return acc.build()
     }
 
     static func curve(_ trades: [TradeRecord]) -> [CurvePoint] {
-        let sorted = ordered(trades)
+        let sorted = orderedByRealizedDate(trades)
         guard let first = sorted.first else { return [] }
         var result: [CurvePoint] = []
         result.reserveCapacity(sorted.count + 1)
-        result.append(CurvePoint(id: 0, date: first.date.addingTimeInterval(-1), equity: 0, r: 0, drawdown: 0, rollingWinRate: 0))
+        result.append(CurvePoint(id: 0, date: first.realizedDate.addingTimeInterval(-1), equity: 0, r: 0, drawdown: 0, rollingWinRate: 0, hasExplicitExitDate: first.hasValidExitTimestamp))
         var equity = 0.0, r = 0.0, peak = 0.0
         var ring = Array(repeating: false, count: 20)
         var ringHead = 0, windowCount = 0, windowWins = 0
         for (index, t) in sorted.enumerated() {
-            equity += t.netPnL; r += t.rMultiple ?? 0
+            let pnl = t.netPnL.isFinite ? t.netPnL : 0.0
+            equity += pnl
+            r += t.sanitizedRMultiple ?? 0.0
             if equity > peak { peak = equity }
             let isWin = t.isWin
             if windowCount == 20 {
@@ -226,7 +283,15 @@ enum AnalyticsEngine {
             ring[ringHead] = isWin
             if isWin { windowWins += 1 }
             ringHead = (ringHead + 1) % 20
-            result.append(CurvePoint(id: index + 1, date: t.date, equity: equity, r: r, drawdown: equity - peak, rollingWinRate: Double(windowWins) / Double(windowCount) * 100))
+            result.append(CurvePoint(
+                id: index + 1,
+                date: t.realizedDate,
+                equity: equity.isFinite ? equity : 0,
+                r: r.isFinite ? r : 0,
+                drawdown: (equity - peak).isFinite ? (equity - peak) : 0,
+                rollingWinRate: Double(windowWins) / Double(windowCount) * 100,
+                hasExplicitExitDate: t.hasValidExitTimestamp
+            ))
         }
         return result
     }
@@ -333,23 +398,24 @@ enum AnalyticsEngine {
 
     static func monthlyProcess(_ trades: [TradeRecord], calendar: Calendar) -> [MonthlyProcess] {
         guard !trades.isEmpty else { return [] }
-        let sorted = ordered(trades)
+        let sorted = orderedByRealizedDate(trades)
         var groups: [Date: PerformanceAccumulator] = [:]
         for t in sorted {
-            if let start = calendar.dateInterval(of: .month, for: t.date)?.start {
+            if let start = calendar.dateInterval(of: .month, for: t.realizedDate)?.start {
                 groups[start, default: PerformanceAccumulator()].add(t)
             }
         }
         return groups.map { MonthlyProcess(date: $0.key, performance: $0.value.build()) }.sorted { $0.date < $1.date }
     }
     static func correlation(_ points: [(Double, Double)]) -> Double? {
-        let count = points.count
+        let finite = points.filter { $0.0.isFinite && $0.1.isFinite }
+        let count = finite.count
         guard count >= 3 else { return nil }
         var xs = [Double](repeating: 0, count: count)
         var ys = [Double](repeating: 0, count: count)
         for i in 0..<count {
-            xs[i] = points[i].0
-            ys[i] = points[i].1
+            xs[i] = finite[i].0
+            ys[i] = finite[i].1
         }
         let n = vDSP_Length(count)
         var meanX = 0.0, meanY = 0.0
@@ -366,7 +432,8 @@ enum AnalyticsEngine {
         let denominator = sqrt(sumSqX * sumSqY)
         guard denominator > 0, denominator.isFinite else { return nil }
         vDSP_dotprD(dx, 1, dy, 1, &dot, n)
-        return dot / denominator
+        let r = dot / denominator
+        return r.isFinite ? max(-1.0, min(1.0, r)) : nil
     }
 
     /// Vectorized sample standard deviation of recorded R-multiples using Apple Accelerate (vDSP).
@@ -374,7 +441,7 @@ enum AnalyticsEngine {
         var rs: [Double] = []
         rs.reserveCapacity(trades.count)
         for t in trades {
-            if let r = t.rMultiple, r.isFinite { rs.append(r) }
+            if let r = t.sanitizedRMultiple { rs.append(r) }
         }
         let count = rs.count
         guard count >= 2 else { return 0 }
@@ -386,7 +453,8 @@ enum AnalyticsEngine {
         vDSP_vsaddD(rs, 1, &negMean, &centered, 1, n)
         var sumSq = 0.0
         vDSP_svesqD(centered, 1, &sumSq, n)
-        return sqrt(sumSq / Double(count - 1))
+        let sd = sqrt(max(0, sumSq) / Double(count - 1))
+        return sd.isFinite ? sd : 0
     }
 
     /// Single-pass half-hour timing heatmap aggregator without intermediate trade arrays.

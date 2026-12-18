@@ -808,4 +808,193 @@ final class ReleaseCertificationTests: XCTestCase {
         XCTAssertEqual(realStore.trades.count, realCountBefore)
         XCTAssertEqual(realStore.trades.first?.id, realTrade.id)
     }
+
+    // MARK: - 13. Weighted-Average Execution Allocation Comprehensive Audit
+
+    func testWeightedAverageExecutionAllocationComprehensive() throws {
+        let base = Date(timeIntervalSince1970: 1_740_000_000)
+
+        // 1. Short position with multiple entry fills, partial exits, fees, and slippage
+        var shortSup = TradeSupplement()
+        shortSup.pointValue = 10.0
+        shortSup.fills = [
+            ExecutionFill(date: base, side: "Entry", quantity: 2, price: 100, fee: 2, expectedPrice: 101),
+            ExecutionFill(date: base.addingTimeInterval(60), side: "Entry", quantity: 1, price: 103, fee: 1),
+            ExecutionFill(date: base.addingTimeInterval(120), side: "Exit", quantity: 2, price: 95, fee: 2, expectedPrice: 94)
+        ]
+        // Weighted avg short entry = 101.0; price gain on 2 units = (101 - 95) * 2 * 10 = +120;
+        // pro-rata entry fees = (2+1) * (2/3) = 2; exit fee = 2 -> net realized = +116; openQty = 1
+        let shortRes = try WorkstationAnalytics.executions(shortSup, direction: "Short")
+        XCTAssertEqual(shortRes.costAllocationMethod, "Weighted Average")
+        XCTAssertEqual(shortRes.realized, 116.0, accuracy: 1e-6)
+        XCTAssertEqual(shortRes.openQuantity, 1.0, accuracy: 1e-6)
+        XCTAssertEqual(shortRes.totalFees, 5.0, accuracy: 1e-6)
+        // Entry slippage (Short): -1 * (100 - 101) * 2 * 10 = +20; Exit slippage (Short): -1 * (94 - 95) * 2 * 10 = +20 -> +40
+        XCTAssertEqual(try XCTUnwrap(shortRes.slippageCost), 40.0, accuracy: 1e-6)
+
+        // 2. Full close followed by re-entry must leave zero cost-basis dust leakage
+        var cycleSup = TradeSupplement()
+        cycleSup.pointValue = 1.0
+        cycleSup.fills = [
+            ExecutionFill(date: base, side: "Entry", quantity: 0.3, price: 100, fee: 1),
+            ExecutionFill(date: base.addingTimeInterval(10), side: "Exit", quantity: 0.1, price: 110, fee: 0),
+            ExecutionFill(date: base.addingTimeInterval(20), side: "Exit", quantity: 0.2, price: 110, fee: 0),
+            ExecutionFill(date: base.addingTimeInterval(30), side: "Entry", quantity: 1.0, price: 200, fee: 0),
+            ExecutionFill(date: base.addingTimeInterval(40), side: "Exit", quantity: 1.0, price: 210, fee: 0)
+        ]
+        let cycleRes = try WorkstationAnalytics.executions(cycleSup, direction: "Long")
+        // Cycle 1: (110 - 100) * 0.3 - 1 = 2.0; Cycle 2: (210 - 200) * 1.0 = 10.0 -> total 12.0
+        XCTAssertEqual(cycleRes.realized, 12.0, accuracy: 1e-6)
+        XCTAssertEqual(cycleRes.openQuantity, 0.0, accuracy: 1e-9)
+
+        // 3. Invalid direction, negative fee, over-exit, and numeric overflow must throw
+        XCTAssertThrowsError(try WorkstationAnalytics.executions(shortSup, direction: "Sideways"))
+        var badFee = TradeSupplement()
+        badFee.fills = [ExecutionFill(date: base, side: "Entry", quantity: 1, price: 100, fee: -1)]
+        XCTAssertThrowsError(try WorkstationAnalytics.executions(badFee, direction: "Long"))
+
+        var overflow = TradeSupplement(); overflow.pointValue = 1e300
+        overflow.fills = [ExecutionFill(date: base, side: "Entry", quantity: 1e20, price: 1e20, fee: 0)]
+        XCTAssertThrowsError(try WorkstationAnalytics.executions(overflow, direction: "Long"))
+    }
+
+    // MARK: - 14. Account Cash Flow Separation, Drawdown Rules & Realized Chronology Consistency
+
+    func testAccountCashFlowSeparationAndDrawdownRulesConsistency() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let base = Date(timeIntervalSince1970: 1_750_000_000)
+
+        var acct = TradingAccount(name: "Audit 50K", currency: "USD", startingBalance: 50_000)
+        acct.rules = RiskRules(profitTarget: 3_000, dailyLoss: 1_000, maximumLoss: 2_000, drawdownMethod: "End of day", minimumDays: 3, consistencyPercent: 40, riskPerTrade: 500, dailyTradeCount: 3)
+
+        // Overlapping trades: A enters Day 0 and closes Day 3 (+1500); B closes Day 0 (-1200); C closes Day 1 (-1000)
+        var tA = TradeRecord(); tA.date = base; tA.exitDate = base.addingTimeInterval(3 * 86_400 + 3600); tA.grossPnL = 1_500
+        var tB = TradeRecord(); tB.date = base.addingTimeInterval(600); tB.exitDate = base.addingTimeInterval(3600); tB.grossPnL = -1_200
+        var tC = TradeRecord(); tC.date = base.addingTimeInterval(86_400); tC.exitDate = base.addingTimeInterval(86_400 + 3600); tC.grossPnL = -1_000
+
+        // Deposit +$10,000 must NOT erase trading drawdown breach (-1200 - 1000 = -2200 > 2000 limit)
+        let deposit = AccountCashFlow(accountID: acct.id, date: base, kind: "Deposit", amount: 10_000, note: "Top-up")
+        let withdrawal = AccountCashFlow(accountID: acct.id, date: base.addingTimeInterval(2 * 86_400), kind: "Withdrawal", amount: 2_500, note: "Payout")
+
+        let now = base.addingTimeInterval(4 * 86_400)
+        let risk = WorkstationAnalytics.risk([tA, tB, tC], account: acct, calendar: cal, now: now, cashFlows: [deposit, withdrawal])
+
+        // Trading-only net = 1500 - 1200 - 1000 = -700 -> tradingBalance = 49,300
+        XCTAssertEqual(risk.realized, -700, accuracy: 1e-6)
+        XCTAssertEqual(risk.tradingBalance, 49_300, accuracy: 1e-6)
+        // Cash-flow-adjusted recorded balance = 49,300 + 10,000 - 2,500 = 56,800
+        XCTAssertEqual(risk.balance, 56_800, accuracy: 1e-6)
+        XCTAssertTrue(risk.historicalBreach, "Deposit must never mask a trading-only drawdown breach")
+        XCTAssertTrue(risk.maxLossBreached)
+        XCTAssertTrue(risk.dailyLossBreached)
+        XCTAssertFalse(risk.unverified)
+        XCTAssertEqual(risk.missingExitCount, 0)
+
+        // Equity Lab & Underwater must use actual exit chronology (B -> C -> A: max decline $2,200, ongoing drawdown)
+        let lab = HistoricalAnalyticsEngine.analyzeEquityAndDrawdown(
+            trades: [tA, tB, tC],
+            startingBalance: acct.startingBalance,
+            calendar: cal,
+            deposits: 10_000,
+            withdrawals: 2_500
+        )
+        XCTAssertEqual(lab.endingBalance, 49_300, accuracy: 1e-6)
+        XCTAssertEqual(lab.recordedAccountBalance, 56_800, accuracy: 1e-6)
+        XCTAssertEqual(lab.maxPeakToTroughDecline, 2_200, accuracy: 1e-6)
+        XCTAssertTrue(lab.ongoingDrawdown)
+        XCTAssertEqual(lab.missingExitTimestampCount, 0)
+        XCTAssertEqual(lab.points[1].date, tB.exitDate)
+        XCTAssertEqual(lab.points[2].date, tC.exitDate)
+        XCTAssertEqual(lab.points[3].date, tA.exitDate)
+
+        let uw = WorkstationAnalytics.underwater([tA, tB, tC])
+        XCTAssertTrue(uw.ongoing)
+        XCTAssertEqual(uw.longestSeconds, 3 * 86_400, accuracy: 1e-3)
+
+        // Intraday equity rule must clearly flag unverified with reason
+        acct.rules.drawdownMethod = "Intraday equity"
+        let intraRisk = WorkstationAnalytics.risk([tA, tB, tC], account: acct, calendar: cal, now: now)
+        XCTAssertTrue(intraRisk.unverified)
+        XCTAssertNil(intraRisk.floor)
+        XCTAssertNotNil(intraRisk.unverifiedReason)
+    }
+
+    // MARK: - 15. Multi-Currency Separation, Reference Consistency Across Engines/PDF & Search Accuracy
+
+    func testMultiCurrencyProtectionReferenceConsistencyAndFastSearch() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let base = Date(timeIntervalSince1970: 1_755_000_000)
+
+        // 1. Multi-currency detection in Performance Explorer
+        let usdAcct = TradingAccount(name: "USD Main", currency: "USD", startingBalance: 50_000)
+        let eurAcct = TradingAccount(name: "EUR Prop", currency: "EUR", startingBalance: 25_000)
+        var tUSD = TradeRecord(); tUSD.instrument = "NQ"; tUSD.grossPnL = 500; tUSD.date = base; tUSD.exitDate = base.addingTimeInterval(600)
+        var tEUR = TradeRecord(); tEUR.instrument = "DAX"; tEUR.grossPnL = 400; tEUR.date = base.addingTimeInterval(1200); tEUR.exitDate = base.addingTimeInterval(1800)
+        let assignments = [tUSD.id: usdAcct.id, tEUR.id: eurAcct.id]
+
+        let allRes = HistoricalAnalyticsEngine.explore(trades: [tUSD, tEUR], assignments: assignments, filter: .init(), calendar: cal, accounts: [usdAcct, eurAcct])
+        XCTAssertTrue(allRes.isMultiCurrencyMixed)
+        XCTAssertEqual(allRes.distinctCurrencies, ["EUR", "USD"])
+
+        var usdOnlyFilter = HistoricalAnalyticsEngine.ExplorerFilter(); usdOnlyFilter.accountID = usdAcct.id
+        let usdRes = HistoricalAnalyticsEngine.explore(trades: [tUSD, tEUR], assignments: assignments, filter: usdOnlyFilter, calendar: cal, accounts: [usdAcct, eurAcct])
+        XCTAssertFalse(usdRes.isMultiCurrencyMixed)
+        XCTAssertEqual(usdRes.distinctCurrencies, ["USD"])
+
+        // 2. Reference fixture reconciliation across EVERY engine + PDF output
+        let outcomes: [Double] = [1250, -500, 1500, -500, 0, 1000, -500, 2000, -500, 750]
+        let refTrades: [TradeRecord] = outcomes.enumerated().map { idx, pnl in
+            var t = TradeRecord()
+            t.instrument = "NQ"; t.setupName = "RefModel"; t.session = "NY AM"
+            t.date = base.addingTimeInterval(Double(idx) * 86_400)
+            t.exitDate = t.date.addingTimeInterval(1800)
+            t.grossPnL = pnl; t.fees = 0; t.riskDollars = 500; t.rMultiple = pnl / 500.0
+            t.isBreakeven = (pnl == 0)
+            return t
+        }
+        let perf = AnalyticsEngine.performance(refTrades)
+        let explorer = HistoricalAnalyticsEngine.explore(trades: refTrades, assignments: [:], filter: .init(), calendar: cal)
+        let equityLab = HistoricalAnalyticsEngine.analyzeEquityAndDrawdown(trades: refTrades, startingBalance: 50_000, calendar: cal)
+        let strat = try XCTUnwrap(HistoricalAnalyticsEngine.buildStrategyMetrics(trades: refTrades, calendar: cal).first)
+        let insights = JournalInsightsEngine.generate(trades: refTrades, tradeReviews: [:], screenshotCountsByTrade: [:], currency: "USD", calendar: cal)
+        let risk = WorkstationAnalytics.risk(refTrades, account: usdAcct, calendar: cal, now: base.addingTimeInterval(20 * 86_400))
+
+        XCTAssertEqual(explorer.performance, perf)
+        XCTAssertEqual(equityLab.cumulativeRealizedPnL, 4_500, accuracy: 1e-6)
+        XCTAssertEqual(equityLab.endingBalance, 54_500, accuracy: 1e-6)
+        XCTAssertEqual(equityLab.maxPeakToTroughDecline, 500, accuracy: 1e-6)
+        XCTAssertEqual(strat.netPnL, 4_500, accuracy: 1e-6)
+        XCTAssertEqual(strat.maxRealizedDrawdown, 500, accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(strat.profitFactor), 3.25, accuracy: 1e-6)
+        XCTAssertEqual(insights.sampleSize, 10)
+        XCTAssertEqual(risk.balance, 54_500, accuracy: 1e-6)
+        XCTAssertEqual(risk.tradingBalance, 54_500, accuracy: 1e-6)
+
+        let pdfDoc = try PDFReportService.generateDocument(for: PDFReportService.ReportRequest(
+            template: .accountHistory, title: "Reference Audit", subtitle: "50K Fixture",
+            periodLabel: "Reference", accountName: usdAcct.name, currency: "USD",
+            startingBalance: 50_000, trades: refTrades, allAccountTrades: refTrades, calendar: cal
+        ))
+        let pdfText = (0..<pdfDoc.pageCount).compactMap { pdfDoc.page(at: $0)?.string }.joined(separator: "\n")
+        XCTAssertTrue(pdfText.contains("3.25") || pdfText.contains("3,25"))
+        XCTAssertTrue(pdfText.contains("4,500") || pdfText.contains("4.500"))
+
+        // 3. Large-dataset Turkish/English search accuracy & cache stability
+        let synthetic: [TradeRecord] = (0..<2_000).map { i in
+            var t = TradeRecord()
+            t.instrument = i % 10 == 0 ? "XAUUSD" : "NQ"
+            t.setupName = i % 5 == 0 ? "Şafak Kırılımı" : "NY Reversal"
+            t.notes.thesis = i % 20 == 0 ? "İğne likidite süpürmesi" : "Standard continuation"
+            t.date = base.addingTimeInterval(Double(i) * 60)
+            t.exitDate = t.date.addingTimeInterval(30)
+            t.grossPnL = i % 2 == 0 ? 100 : -50
+            return t
+        }
+        TradeSearch.prewarm(synthetic)
+        XCTAssertEqual(TradeSearch.filter(synthetic, query: "gold").count, 200)
+        XCTAssertEqual(TradeSearch.filter(synthetic, query: "safak kirilimi").count, 400)
+        XCTAssertEqual(TradeSearch.filter(synthetic, query: "igne likidite").count, 100)
+    }
 }

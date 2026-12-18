@@ -283,7 +283,10 @@ struct TradeDetailView: View {
     @ViewBuilder
     private func detailSupplementsPanels(for t: TradeRecord) -> some View {
         if let supp = supplement, !supp.fills.isEmpty {
-            Panel(title: "EXECUTION LEDGER & FILLS", subtitle: "Gerçekleşen emirler, kademeli giriş/çıkış ve slippage analizi") {
+            Panel(
+                title: L10n.tr("GERÇEKLEŞME DEFTERİ (AĞIRLIKLI ORTALAMA MALİYET)", en: "EXECUTION LEDGER (WEIGHTED-AVERAGE COST)"),
+                subtitle: L10n.tr("Kademeli giriş/çıkışlar ağırlıklı ortalama maliyet ve oransal komisyon dağıtımı ile hesaplanır (FIFO değildir).", en: "Partial entries and exits are computed via weighted-average cost basis with pro-rata entry fees (not FIFO).")
+            ) {
                 VStack(alignment: .leading, spacing: 12) {
                     if let res = try? WorkstationAnalytics.executions(supp, direction: t.direction) {
                         HStack(spacing: 20) {
@@ -312,7 +315,10 @@ struct TradeDetailView: View {
                         Divider()
                     }
 
-                    Text("Önemli Not: Kaydedilmiş birincil Net P&L (\(Format.money(t.netPnL, currency: store.accountCurrency))) otoriterdir. Gerçekleşme defteri ikincil doğrulama ve detay inceleme amacıyla tutulur.")
+                    Text(L10n.tr(
+                        "Önemli Not: Kaydedilmiş birincil Net P&L (\(Format.money(t.netPnL, currency: store.accountCurrency))) otoriterdir. Gerçekleşme defteri ağırlıklı ortalama maliyet yöntemiyle ikincil doğrulama amacıyla tutulur.",
+                        en: "Note: The trade's recorded primary Net P&L (\(Format.money(t.netPnL, currency: store.accountCurrency))) is authoritative. The execution ledger provides secondary weighted-average cost verification."
+                    ))
                         .font(.caption2)
                         .foregroundStyle(Palette.muted)
                 }

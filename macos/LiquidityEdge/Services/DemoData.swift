@@ -20,9 +20,9 @@ enum DemoData {
             for i in results.indices {
                 var t = TradeRecord()
                 let now = Date()
-                let day = calendar.date(byAdding: .day, value: -((results.count - i + 1) / 2), to: now)!
+                let day = calendar.date(byAdding: .day, value: -((results.count - i + 1) / 2), to: now) ?? now
                 let durationSec = Double(15 + i * 2) * 60
-                let rawStart = calendar.date(bySettingHour: i % 4 == 0 ? 3 : 9 + i % 6, minute: i % 2 == 0 ? 30 : 0, second: 0, of: day)!
+                let rawStart = calendar.date(bySettingHour: i % 4 == 0 ? 3 : 9 + i % 6, minute: i % 2 == 0 ? 30 : 0, second: 0, of: day) ?? day
                 let latestAllowedExit = now.addingTimeInterval(-300)
                 if rawStart.addingTimeInterval(durationSec) > latestAllowedExit {
                     t.exitDate = latestAllowedExit

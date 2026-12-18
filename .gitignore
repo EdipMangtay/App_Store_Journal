@@ -1,23 +1,84 @@
+# ---------------------------------------------------------------
+# Journivex — Repository Ignore Rules (Mac App Store Source)
+# Shared Xcode schemes (*.xcscheme), Package.swift, assets and
+# synthetic test fixtures are intentionally NOT ignored.
+# ---------------------------------------------------------------
+
+# macOS Finder & temp files
 .DS_Store
-**/__pycache__/
-*.py[cod]
-**/build/
-**/.build/
-**/.swiftpm/
-**/DerivedData/
-**/release/
-*.xcarchive/
-*.xcresult/
-*.xcuserstate
+.AppleDouble
+.LSOverride
+._*
+*.swp
+*~
+*.tmp
+
+# Xcode / SwiftPM build caches & per-user state
+DerivedData/
+build/
+.build/
+.swiftpm/
 xcuserdata/
+*.xcuserstate
+*.xcuserdatad/
+macos/LiquidityEdge.xcodeproj/project.xcworkspace/
+macos/build/
+macos/release/
+
+# Generated binaries, archives & installers (never commit)
+*.app
+*.xcarchive
+*.ipa
+*.dmg
+*.pkg
+*.exe
+*.msi
+*.dSYM
+*.dSYM.zip
+*.xcresult
+*.trace
+*.zip
+*.tar.gz
+
+# Signing keys, certificates & credentials (never commit)
+*.p12
+*.p8
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+.env
+.env.*
+*.secret
+secrets/
+AuthKey_*.p8
+Signing.local.xcconfig
+*.local.xcconfig
+
+# Real journal databases, financial exports & backups (never commit)
 *.store
 *.store-shm
 *.store-wal
-*.p12
-*.pfx
-*.p8
-*.key
-*.keychain-db
-.env*
-!*.example
-artifacts/
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*-shm
+*-wal
+*-Backups/
+Backups/
+backups/
+journal-*.json
+*-backup.json
+*.journal.json
+exports/
+
+# Local logs & crash diagnostics
+*.crash
+*.ips
+*.log
+diagnostics/

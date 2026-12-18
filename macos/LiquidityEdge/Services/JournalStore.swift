@@ -127,7 +127,7 @@ private struct WorkspaceCacheOutputs: Sendable {
         scopedTrades = filtered
         let cal = preferences.calendar
         let now = Date()
-        let ordered = AnalyticsEngine.ordered(filtered)
+        let ordered = AnalyticsEngine.orderedByRealizedDate(filtered)
 
         // Fan out independent O(N) analytics across Apple Silicon performance cores using lock-protected
         // Sendable outputs (zero @unchecked Sendable boxes, zero unsafe pointers, zero shared writes during compute).
@@ -186,16 +186,25 @@ private struct WorkspaceCacheOutputs: Sendable {
                     $0.underwater = uw
                 }
             case 8:
-                let lab = HistoricalAnalyticsEngine.analyzeEquityAndDrawdown(trades: ordered, startingBalance: active.startingBalance, calendar: cal)
+                let acctFlows = cashFlowsSnapshot.filter { $0.accountID == active.id && $0.date <= now }
+                let dep = acctFlows.filter { $0.kind == "Deposit" }.reduce(0.0) { $0 + ($1.amount.isFinite ? max(0, $1.amount) : 0) }
+                let wdr = acctFlows.filter { $0.kind == "Withdrawal" }.reduce(0.0) { $0 + ($1.amount.isFinite ? max(0, $1.amount) : 0) }
+                let lab = HistoricalAnalyticsEngine.analyzeEquityAndDrawdown(
+                    trades: ordered,
+                    startingBalance: active.startingBalance,
+                    calendar: cal,
+                    deposits: dep,
+                    withdrawals: wdr
+                )
                 outputsLock.withLock { $0.equityLab = lab }
             case 9:
                 let sm = HistoricalAnalyticsEngine.buildStrategyMetrics(trades: ordered, calendar: cal)
                 outputsLock.withLock { $0.strategyMetrics = sm }
             case 10:
                 if let interval = monthInterval {
-                    let monthTrades = ordered.filter { $0.date >= interval.start && $0.date < interval.end }
+                    let monthTrades = ordered.filter { $0.realizedDate >= interval.start && $0.realizedDate < interval.end }
                     let mp = AnalyticsEngine.performance(monthTrades)
-                    let buckets = Dictionary(grouping: monthTrades) { cal.startOfDay(for: $0.date) }
+                    let buckets = Dictionary(grouping: monthTrades) { cal.startOfDay(for: $0.realizedDate) }
                     let dayStats = buckets.mapValues { AnalyticsEngine.performance($0) }
                     outputsLock.withLock {
                         $0.monthPerf = mp
@@ -208,7 +217,7 @@ private struct WorkspaceCacheOutputs: Sendable {
                 var localCounts: [Classification: Int] = [:]
                 for t in ordered {
                     localCounts[t.classification, default: 0] += 1
-                    if cal.isDate(t.date, inSameDayAs: now) { localToday += t.netPnL }
+                    if cal.isDate(t.realizedDate, inSameDayAs: now) { localToday += t.netPnL }
                 }
                 var grouped: [UUID: [TradeRecord]] = [:]
                 for t in allTradesSnapshot {

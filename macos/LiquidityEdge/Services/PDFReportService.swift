@@ -136,7 +136,7 @@ enum PDFReportService {
     }
 
     static func generatePDFData(for request: ReportRequest) throws -> Data {
-        let ordered = AnalyticsEngine.ordered(request.trades)
+        let ordered = AnalyticsEngine.orderedByRealizedDate(request.trades)
         let performance = AnalyticsEngine.performance(ordered)
         let curve = AnalyticsEngine.curve(ordered)
         let setups = AnalyticsEngine.groups(ordered, by: .setup, calendar: request.calendar)
@@ -663,7 +663,10 @@ enum PDFReportService {
         drawRoundedRect(ctx, rect: r3, radius: 8, fill: cCardBg, stroke: cCardBorder, lineWidth: 0.85)
         drawText(ctx, L10n.tr("ŞEFFAF TANIMLAR", en: "METRIC DEFINITIONS"), rect: CGRect(x: r3.minX + 10, y: r3.maxY - 17, width: cardW - 20, height: 11), font: .monospacedSystemFont(ofSize: 7.0, weight: .bold), color: cMuted)
         drawText(ctx, "n = \(p.count) · R(\(p.rCount))", rect: CGRect(x: r3.minX + 10, y: r3.maxY - 35, width: cardW - 20, height: 16), font: .systemFont(ofSize: 11.5, weight: .bold), color: cBlue)
-        drawText(ctx, L10n.tr("Net K/Z = Brüt − Masraf. PF = Brüt Kâr / Brüt Zarar. DD kapanan kayıtlardan hesaplanır.", en: "Net PnL = Gross − Fees. PF = Gross Profit / Gross Loss. DD is from closed records."), rect: CGRect(x: r3.minX + 10, y: r3.minY + 12, width: cardW - 20, height: 28), font: .systemFont(ofSize: 7.2), color: cMuted)
+        let missingExitNote: String = p.missingExitTimestampCount > 0
+            ? L10n.tr(" \(p.missingExitTimestampCount) kayıtta çıkış zamanı eksik.", en: " \(p.missingExitTimestampCount) missing exit time(s).")
+            : ""
+        drawText(ctx, L10n.tr("Net K/Z = Brüt − Masraf. Brüt Kâr/Zarar başabaş masraflarını içerir. DD kapanış sırasına göredir.\(missingExitNote)", en: "Net PnL = Gross − Fees. Gross Profit/Loss includes BE fees. DD follows exit chronology.\(missingExitNote)"), rect: CGRect(x: r3.minX + 10, y: r3.minY + 8, width: cardW - 20, height: 34), font: .systemFont(ofSize: 6.9), color: cMuted)
 
         return cardY
     }

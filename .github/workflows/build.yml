@@ -1,40 +1,76 @@
-name: Build, Test, and Verify macOS Release
+name: Mac App Store Source Verification
+
+# Focused Mac App Store source-verification workflow.
+# - Read-only repository permissions (zero write permissions).
+# - Zero DMG/PKG direct-distribution jobs, zero GitHub Releases, zero Apple uploads,
+#   zero Developer ID signing secrets, zero raw test artifact uploads.
+# - The local archive step uses ad-hoc signing for bundle structural verification ONLY
+#   and is NOT an Apple Distribution-signed Mac App Store archive.
+
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
 
-# CI clearly distinguishes:
-#   1. `verify`: Source build verification (Debug + Universal Release), SwiftPM + native XCTest suite,
-#      and ad-hoc App Store bundle structure pre-checks (requires zero Apple signing credentials).
-#   2. `installers`: Direct-distribution Universal DMG/PKG installers (Developer ID signed on tags
-#      when secrets exist; distinct from Mac App Store distribution).
-#   3. `publish`: GitHub Release publication on version tags (v*).
-# Apple-signed Mac App Store distribution (.xcarchive signed with Apple Distribution + Team ID) is
-# performed separately via Xcode Organizer / authorized App Store Connect upload.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
-    name: Build & Native Tests (macOS)
+    name: Build, Audit & Test (macOS)
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: macos
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
       - name: Log toolchain and runner environment
         run: |
           xcodebuild -version
           swift --version
           sw_vers
-      - name: Run SwiftPM core tests
+          uname -m
+
+      - name: Static security, AI-removal, privacy manifest & sandbox audit
+        run: |
+          set -euo pipefail
+          # 1. Confirm deleted AI/predictive files remain absent
+          for f in Utilities/EdgeMLEngine.swift Utilities/StrategyIntelligenceEngine.swift Views/ResearchLabView.swift Views/QuantView.swift; do
+            if [[ -e "LiquidityEdge/$f" ]]; then echo "Forbidden AI/predictive file present: $f"; exit 1; fi
+          done
+          # 2. Confirm zero forbidden AI/ML/network symbols in active app sources
+          if grep -rnE "EdgeMLEngine|StrategyIntelligenceEngine|ResearchLabView|QuantView|import (CoreML|CreateML|NaturalLanguage)|MLModel|URLSession|NWConnection" LiquidityEdge; then
+            echo "Forbidden AI/ML/network symbol detected in app sources"; exit 1
+          fi
+          # 3. Validate Info.plist, PrivacyInfo.xcprivacy, and App Sandbox entitlements
+          plutil -lint LiquidityEdge/Resources/Info.plist LiquidityEdge/Resources/PrivacyInfo.xcprivacy LiquidityEdge/Resources/LiquidityEdge.entitlements
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyTracking' LiquidityEdge/Resources/PrivacyInfo.xcprivacy)" = "false"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' LiquidityEdge/Resources/LiquidityEdge.entitlements)" = "true"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.files.user-selected.read-write' LiquidityEdge/Resources/LiquidityEdge.entitlements)" = "true"
+          if grep -q "com.apple.security.network" LiquidityEdge/Resources/LiquidityEdge.entitlements; then
+            echo "Unexpected network entitlement detected"; exit 1
+          fi
+          # 4. Scan tracked repository files for accidental private keys or GitHub tokens
+          if git -C .. grep -nE "BEGIN [A-Z0-9 ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}" -- ':!.github/workflows/build.yml'; then
+            echo "Potential secret pattern detected in repository"; exit 1
+          fi
+          echo "PASS: Static security, AI-removal, privacy manifest, and sandbox audit succeeded."
+
+      - name: SwiftPM core tests
         run: swift test
-      - name: Clean Debug build (unsigned source verification)
+
+      - name: Clean Debug compilation
         run: |
           xcodebuild clean build \
             -project LiquidityEdge.xcodeproj \
@@ -43,7 +79,8 @@ jobs:
             -derivedDataPath build/debug-ci \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_ALLOWED=NO
-      - name: Clean Release Universal build (arm64 + x86_64)
+
+      - name: Clean Universal Release compilation (arm64 + x86_64)
         run: |
           xcodebuild clean build \
             -project LiquidityEdge.xcodeproj \
@@ -54,111 +91,38 @@ jobs:
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_ALLOWED=NO
-      - name: Run native XCTest suite
+          archs="$(lipo -archs build/release-ci/Build/Products/Release/Journivex.app/Contents/MacOS/Journivex)"
+          echo "Verified Universal Release architectures: $archs"
+          [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
+
+      - name: Xcode Static Analyzer
         run: |
-          rm -rf build/TestResults.xcresult
+          xcodebuild analyze \
+            -project LiquidityEdge.xcodeproj \
+            -scheme LiquidityEdge \
+            -configuration Debug \
+            -derivedDataPath build/analyze-ci \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Native XCTest suite (financial, chronology, migration, backup, tour, localization, policy)
+        run: |
           xcodebuild test \
             -project LiquidityEdge.xcodeproj \
             -scheme LiquidityEdge \
             -configuration Debug \
             -destination 'platform=macOS' \
             -derivedDataPath build/testing-ci \
-            -resultBundlePath build/TestResults.xcresult \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM=""
-      - name: Upload XCTest result bundle
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: macOS-TestResults
-          path: macos/build/TestResults.xcresult
-          if-no-files-found: warn
-      - name: Pre-validate sandboxed ad-hoc archive metadata (not App Store signed)
+
+      - name: Ad-hoc sandboxed archive structural verification (NOT Apple Distribution signed)
         run: bash Scripts/archive-appstore.sh "$(tr -d '[:space:]' < VERSION)"
 
-  installers:
-    name: Universal DMG/PKG Installers (Direct Distribution)
-    needs: [verify]
-    runs-on: macos-15
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: macos
-    steps:
-      - uses: actions/checkout@v4
-      - name: Configure trusted Developer ID signing (tags only)
-        if: "startsWith(github.ref, 'refs/tags/')"
-        env:
-          MACOS_CERTIFICATES_P12: ${{ secrets.MACOS_CERTIFICATES_P12 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_APP_IDENTITY: ${{ secrets.MACOS_APP_IDENTITY }}
-          MACOS_INSTALLER_IDENTITY: ${{ secrets.MACOS_INSTALLER_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+      - name: Application launch verification using isolated synthetic demo data
         run: |
-          if [[ -n "${MACOS_CERTIFICATES_P12:-}" ]]; then
-            bash Scripts/configure-ci-signing.sh
-          else
-            echo "No Developer ID certificate configured; proceeding with ad-hoc signed universal installer build."
-          fi
-      - name: Build universal Mac installers
-        env:
-          MACOS_CERTIFICATES_P12: ${{ secrets.MACOS_CERTIFICATES_P12 }}
-          MACOS_APP_IDENTITY: ${{ secrets.MACOS_APP_IDENTITY }}
-          MACOS_INSTALLER_IDENTITY: ${{ secrets.MACOS_INSTALLER_IDENTITY }}
-        run: |
-          if [[ -z "${MACOS_CERTIFICATES_P12:-}" || "${GITHUB_REF}" != refs/tags/* ]]; then
-            unset MACOS_APP_IDENTITY MACOS_INSTALLER_IDENTITY MACOS_NOTARY_PROFILE
-          fi
-          bash Scripts/package-release.sh "$(tr -d '[:space:]' < VERSION)"
-      - name: Verify installer payload (Universal arm64 + x86_64)
-        run: |
-          pkgutil --expand-full release/Journivex-macOS-Universal.pkg build/expanded-package
-          find build/expanded-package -name 'Journivex' -type f -exec lipo -archs {} \;
-          hdiutil verify release/Journivex-macOS-Universal.dmg
-      - name: Install PKG and launch the installed application
-        run: |
-          sudo installer -pkg release/Journivex-macOS-Universal.pkg -target /
+          set -euo pipefail
           swiftc -parse-as-library Scripts/verify-installed.swift -o build/verify-installed
-          build/verify-installed '/Applications/Journivex.app'
-      - name: Verify the DMG application can launch
-        run: |
-          mkdir -p build/dmg-mounted
-          hdiutil attach release/Journivex-macOS-Universal.dmg -mountpoint "$PWD/build/dmg-mounted" -nobrowse -readonly
-          trap 'hdiutil detach "$PWD/build/dmg-mounted"' EXIT
-          ditto 'build/dmg-mounted/Journivex.app' 'build/dmg-application/Journivex.app'
-          build/verify-installed "$PWD/build/dmg-application/Journivex.app"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macOS-Installers
-          path: macos/release/*
-      - name: Remove temporary signing keychain
-        if: always()
-        run: |
-          if [[ -f "$RUNNER_TEMP/liquidity-edge-signing.keychain-db" ]]; then
-            security delete-keychain "$RUNNER_TEMP/liquidity-edge-signing.keychain-db"
-          fi
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [installers]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: macOS-Installers
-          path: installers
-      - name: Publish verified macOS installers
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already exists; skipping duplicate creation."
-          else
-            gh release create "$GITHUB_REF_NAME" installers/* --verify-tag --title "Journivex $GITHUB_REF_NAME (macOS)" --notes-file RELEASE-NOTES.md
-          fi
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          build/verify-installed --demo "build/appstore/Journivex-$VERSION.xcarchive/Products/Applications/Journivex.app"

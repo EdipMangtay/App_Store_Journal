@@ -384,7 +384,8 @@ enum Format {
                 idx -= 1
                 buf[idx] = 45 // '-'
             }
-            return String(decoding: UnsafeBufferPointer(start: buf.baseAddress!.advanced(by: idx), count: 40 - idx), as: UTF8.self)
+            guard let base = buf.baseAddress else { return nil }
+            return String(decoding: UnsafeBufferPointer(start: base.advanced(by: idx), count: 40 - idx), as: UTF8.self)
         }
     }
 

@@ -8,6 +8,7 @@ struct PerformanceExplorerView: View {
     var openTrade: (TradeRecord) -> Void
 
     @State private var filter = HistoricalAnalyticsEngine.ExplorerFilter()
+    @State private var debouncedQuery = ""
     @State private var useFromDate = false
     @State private var fromDate = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
     @State private var useToDate = false
@@ -17,9 +18,17 @@ struct PerformanceExplorerView: View {
     @State private var minRiskText = ""
     @State private var maxRiskText = ""
     @State private var showAllFilters = true
+    @State private var cachedDistinctRevision = -1
+    @State private var cachedInstruments: [String] = []
+    @State private var cachedStrategies: [String] = []
+    @State private var cachedSessions: [String] = []
+    @State private var cachedTags: [String] = []
+    @State private var cachedConfirmations: [String] = []
+    @State private var cachedMistakes: [String] = []
 
     private var activeFilter: HistoricalAnalyticsEngine.ExplorerFilter {
         var f = filter
+        f.query = debouncedQuery
         f.fromDate = useFromDate ? fromDate : nil
         f.toDate = useToDate ? toDate : nil
         f.minDurationMinutes = Double(minDurText.replacingOccurrences(of: ",", with: "."))
@@ -29,25 +38,54 @@ struct PerformanceExplorerView: View {
         return f
     }
 
-    private var sourceTrades: [TradeRecord] {
-        activeFilter.accountID == nil ? store.trades : store.trades
-    }
-
     private var result: HistoricalAnalyticsEngine.ExplorerResult {
         HistoricalAnalyticsEngine.explore(
-            trades: sourceTrades,
+            trades: store.trades,
             assignments: store.workspace.assignments,
             filter: activeFilter,
-            calendar: store.preferences.calendar
+            calendar: store.preferences.calendar,
+            accounts: store.workspace.accounts
         )
     }
 
-    private var distinctInstruments: [String] { Array(Set(store.trades.map(\.instrument).filter { !$0.isEmpty })).sorted() }
-    private var distinctStrategies: [String] { Array(Set(store.trades.map(\.setupName).filter { !$0.isEmpty })).sorted() }
-    private var distinctSessions: [String] { Array(Set(store.trades.map(\.session).filter { !$0.isEmpty })).sorted() }
-    private var distinctTags: [String] { Array(Set(store.trades.flatMap(\.tags).filter { !$0.isEmpty })).sorted() }
-    private var distinctConfirmations: [String] { Array(Set(store.trades.flatMap(\.confirmations).filter { !$0.isEmpty })).sorted() }
-    private var distinctMistakes: [String] { Array(Set(store.trades.flatMap(\.brokenRules).filter { !$0.isEmpty })).sorted() }
+    private func rebuildDistinctListsIfNeeded() {
+        guard cachedDistinctRevision != store.revision else { return }
+        var inst = Set<String>(), strat = Set<String>(), sess = Set<String>()
+        var tags = Set<String>(), conf = Set<String>(), mist = Set<String>()
+        for t in store.trades {
+            if !t.instrument.isEmpty { inst.insert(t.instrument) }
+            if !t.setupName.isEmpty { strat.insert(t.setupName) }
+            if !t.session.isEmpty { sess.insert(t.session) }
+            for x in t.tags where !x.isEmpty { tags.insert(x) }
+            for x in t.confirmations where !x.isEmpty { conf.insert(x) }
+            for x in t.brokenRules where !x.isEmpty { mist.insert(x) }
+        }
+        cachedInstruments = inst.sorted()
+        cachedStrategies = strat.sorted()
+        cachedSessions = sess.sorted()
+        cachedTags = tags.sorted()
+        cachedConfirmations = conf.sorted()
+        cachedMistakes = mist.sorted()
+        cachedDistinctRevision = store.revision
+    }
+
+    private var distinctInstruments: [String] { cachedDistinctRevision == store.revision ? cachedInstruments : Array(Set(store.trades.map(\.instrument).filter { !$0.isEmpty })).sorted() }
+    private var distinctStrategies: [String] { cachedDistinctRevision == store.revision ? cachedStrategies : Array(Set(store.trades.map(\.setupName).filter { !$0.isEmpty })).sorted() }
+    private var distinctSessions: [String] { cachedDistinctRevision == store.revision ? cachedSessions : Array(Set(store.trades.map(\.session).filter { !$0.isEmpty })).sorted() }
+    private var distinctTags: [String] { cachedDistinctRevision == store.revision ? cachedTags : Array(Set(store.trades.flatMap(\.tags).filter { !$0.isEmpty })).sorted() }
+    private var distinctConfirmations: [String] { cachedDistinctRevision == store.revision ? cachedConfirmations : Array(Set(store.trades.flatMap(\.confirmations).filter { !$0.isEmpty })).sorted() }
+    private var distinctMistakes: [String] { cachedDistinctRevision == store.revision ? cachedMistakes : Array(Set(store.trades.flatMap(\.brokenRules).filter { !$0.isEmpty })).sorted() }
+
+    private func displayCurrency(for res: HistoricalAnalyticsEngine.ExplorerResult) -> String {
+        if let accID = activeFilter.accountID,
+           let acc = store.workspace.accounts.first(where: { $0.id == accID }) {
+            return acc.currency
+        }
+        if res.distinctCurrencies.count == 1, let only = res.distinctCurrencies.first {
+            return only
+        }
+        return store.accountCurrency
+    }
 
     var body: some View {
         let res = result
@@ -89,6 +127,16 @@ struct PerformanceExplorerView: View {
             .pagePadding()
         }
         .background(Palette.canvas)
+        .task(id: store.revision) {
+            rebuildDistinctListsIfNeeded()
+        }
+        .task(id: filter.query) {
+            if store.trades.count > 250 && !filter.query.isEmpty {
+                try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
+            }
+            debouncedQuery = filter.query
+        }
     }
 
     private func headerBar(_ res: HistoricalAnalyticsEngine.ExplorerResult) -> some View {
@@ -259,7 +307,9 @@ struct PerformanceExplorerView: View {
     }
 
     private func metricsOverviewPanel(_ p: Performance, res: HistoricalAnalyticsEngine.ExplorerResult) -> some View {
-        let cur = store.accountCurrency
+        let cur = displayCurrency(for: res)
+        let mixed = res.isMultiCurrencyMixed
+        let mixedLabel = L10n.tr("Çoklu para birimi", en: "Multi-currency")
         let avgDurationStr: String = {
             guard let sec = p.averageDuration else { return "—" }
             let mins = Int((sec / 60.0).rounded())
@@ -270,23 +320,36 @@ struct PerformanceExplorerView: View {
             title: L10n.tr("Tarihsel İstatistik Özeti (16 Metrik)", en: "Historical Statistical Summary (16 Metrics)"),
             subtitle: res.sampleNote
         ) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10)], spacing: 10) {
-                statBox(L10n.tr("İşlem Sayısı", en: "Trade Count"), "\(p.count)", "\(p.wins)W · \(p.losses)L · \(p.breakevens)BE", Palette.ink)
-                statBox(L10n.tr("Kazanma Oranı", en: "Win Rate"), p.count > 0 ? Format.percent(p.winRate) : "—", "\(L10n.tr("BE hariç", en: "Excl. BE")): \(p.decidedCount > 0 ? Format.percent(p.decidedWinRate) : "—")", Palette.ink)
-                statBox(L10n.tr("Zarar / BE Oranı", en: "Loss / BE Rate"), p.count > 0 ? Format.percent(p.lossRate) : "—", "BE: \(p.count > 0 ? Format.percent(p.breakevenRate) : "—")", Palette.muted)
-                statBox(L10n.tr("Net K/Z", en: "Net PnL"), Format.money(p.netPnL, currency: cur), "\(L10n.tr("Brüt", en: "Gross")) +\(Format.money(p.grossProfit, currency: cur))", Palette.outcome(p.netPnL))
-                statBox(L10n.tr("Ortalama Kazanç", en: "Average Win"), p.wins > 0 ? Format.money(p.averageWinner, currency: cur) : "—", "\(p.wins) \(L10n.tr("kazanç", en: "wins"))", Palette.positive)
-                statBox(L10n.tr("Ortalama Zarar", en: "Average Loss"), p.losses > 0 ? Format.money(p.averageLoser, currency: cur) : "—", "\(p.losses) \(L10n.tr("zarar", en: "losses"))", Palette.negative)
-                statBox(L10n.tr("Kâr Faktörü", en: "Profit Factor"), Format.factor(p), p.profitFactor == nil ? L10n.tr("Tanımsız (zarar yok)", en: "Undefined (no losses)") : L10n.tr("Brüt Kâr / Brüt Zarar", en: "Gross Profit / Gross Loss"), Palette.ink)
-                statBox(L10n.tr("Kazanç / Zarar Oranı", en: "Payoff Ratio"), p.payoffRatio.map { Format.number($0) } ?? "—", p.payoffRatio == nil ? L10n.tr("Tanımsız", en: "Undefined") : "Avg Win / |Avg Loss|", Palette.ink)
-                statBox(L10n.tr("Tarihsel Beklenti", en: "Historical Expectancy"), p.count > 0 ? Format.money(p.expectancy, currency: cur) : "—", L10n.tr("İşlem başına net ort.", en: "Mean net PnL / trade"), Palette.outcome(p.expectancy))
-                statBox(L10n.tr("Ortalama R", en: "Average R"), Format.r(p.averageR), "n(R) = \(p.rCount)", Palette.outcome(p.averageR ?? 0))
-                statBox(L10n.tr("Toplam R", en: "Total R"), p.rCount > 0 ? Format.r(p.totalR) : "—", L10n.tr("Kayıtlı R toplamı", en: "Sum of recorded R"), Palette.outcome(p.totalR))
-                statBox(L10n.tr("Maks. Gerçekleşen DD", en: "Max Realized Drawdown"), p.maxDrawdown > 0 ? "−" + Format.money(p.maxDrawdown, currency: cur) : Format.money(0, currency: cur), L10n.tr("Kapanan işlemlerden", en: "From closed records"), p.maxDrawdown > 0 ? Palette.negative : Palette.ink)
-                statBox(L10n.tr("Komisyon Maliyeti", en: "Commission Costs"), Format.money(res.totalCommissions, currency: cur), L10n.tr("Toplam kayıtlı masraf", en: "Total recorded fees"), Palette.muted)
-                statBox(L10n.tr("Ort. Tutma Süresi", en: "Avg Holding Time"), avgDurationStr, L10n.tr("Çıkış kaydı olanlar", en: "Trades with exit time"), Palette.ink)
-                statBox(L10n.tr("En Uzun Kazanç Serisi", en: "Longest Win Streak"), "\(p.longestWinStreak)", L10n.tr("Mevcut: \(p.currentWinStreak)", en: "Current: \(p.currentWinStreak)"), Palette.positive)
-                statBox(L10n.tr("En Uzun Zarar Serisi", en: "Longest Loss Streak"), "\(p.longestLossStreak)", L10n.tr("Mevcut: \(p.currentLossStreak)", en: "Current: \(p.currentLossStreak)"), Palette.negative)
+            VStack(alignment: .leading, spacing: 10) {
+                if mixed {
+                    Label(
+                        L10n.tr(
+                            "Farklı hesap para birimleri (\(res.distinctCurrencies.joined(separator: ", "))) döviz çevrimi olmadan toplanmaz. Parasal toplamlar için yukarıdan tek bir hesap seçin.",
+                            en: "Multiple account currencies (\(res.distinctCurrencies.joined(separator: ", "))) are not summed without FX conversion. Select a single account above for monetary totals."
+                        ),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(Palette.amber)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10)], spacing: 10) {
+                    statBox(L10n.tr("İşlem Sayısı", en: "Trade Count"), "\(p.count)", "\(p.wins)W · \(p.losses)L · \(p.breakevens)BE", Palette.ink)
+                    statBox(L10n.tr("Kazanma Oranı", en: "Win Rate"), p.count > 0 ? Format.percent(p.winRate) : "—", "\(L10n.tr("BE hariç", en: "Excl. BE")): \(p.decidedCount > 0 ? Format.percent(p.decidedWinRate) : "—")", Palette.ink)
+                    statBox(L10n.tr("Zarar / BE Oranı", en: "Loss / BE Rate"), p.count > 0 ? Format.percent(p.lossRate) : "—", "BE: \(p.count > 0 ? Format.percent(p.breakevenRate) : "—")", Palette.muted)
+                    statBox(L10n.tr("Net K/Z", en: "Net PnL"), mixed ? mixedLabel : Format.money(p.netPnL, currency: cur), mixed ? res.distinctCurrencies.joined(separator: " / ") : "\(L10n.tr("Brüt", en: "Gross")) +\(Format.money(p.grossProfit, currency: cur))", mixed ? Palette.amber : Palette.outcome(p.netPnL))
+                    statBox(L10n.tr("Ortalama Kazanç", en: "Average Win"), mixed ? mixedLabel : (p.wins > 0 ? Format.money(p.averageWinner, currency: cur) : "—"), "\(p.wins) \(L10n.tr("kazanç", en: "wins"))", mixed ? Palette.muted : Palette.positive)
+                    statBox(L10n.tr("Ortalama Zarar", en: "Average Loss"), mixed ? mixedLabel : (p.losses > 0 ? Format.money(p.averageLoser, currency: cur) : "—"), "\(p.losses) \(L10n.tr("zarar", en: "losses"))", mixed ? Palette.muted : Palette.negative)
+                    statBox(L10n.tr("Kâr Faktörü", en: "Profit Factor"), mixed ? mixedLabel : Format.factor(p), mixed ? L10n.tr("Tek hesap seçin", en: "Select one account") : (p.profitFactor == nil ? L10n.tr("Tanımsız (zarar yok)", en: "Undefined (no losses)") : L10n.tr("Brüt Kâr / Brüt Zarar", en: "Gross Profit / Gross Loss")), Palette.ink)
+                    statBox(L10n.tr("Kazanç / Zarar Oranı", en: "Payoff Ratio"), mixed ? mixedLabel : (p.payoffRatio.map { Format.number($0) } ?? "—"), p.payoffRatio == nil ? L10n.tr("Tanımsız", en: "Undefined") : "Avg Win / |Avg Loss|", Palette.ink)
+                    statBox(L10n.tr("Tarihsel Beklenti", en: "Historical Expectancy"), mixed ? mixedLabel : (p.count > 0 ? Format.money(p.expectancy, currency: cur) : "—"), L10n.tr("İşlem başına net ort.", en: "Mean net PnL / trade"), mixed ? Palette.muted : Palette.outcome(p.expectancy))
+                    statBox(L10n.tr("Ortalama R", en: "Average R"), Format.r(p.averageR), "n(R) = \(p.rCount)", Palette.outcome(p.averageR ?? 0))
+                    statBox(L10n.tr("Toplam R", en: "Total R"), p.rCount > 0 ? Format.r(p.totalR) : "—", L10n.tr("Kayıtlı R toplamı", en: "Sum of recorded R"), Palette.outcome(p.totalR))
+                    statBox(L10n.tr("Maks. Gerçekleşen DD", en: "Max Realized Drawdown"), mixed ? mixedLabel : (p.maxDrawdown > 0 ? "−" + Format.money(p.maxDrawdown, currency: cur) : Format.money(0, currency: cur)), L10n.tr("Kapanan işlemlerden", en: "From closed records"), (!mixed && p.maxDrawdown > 0) ? Palette.negative : Palette.ink)
+                    statBox(L10n.tr("Komisyon Maliyeti", en: "Commission Costs"), mixed ? mixedLabel : Format.money(res.totalCommissions, currency: cur), L10n.tr("Toplam kayıtlı masraf", en: "Total recorded fees"), Palette.muted)
+                    statBox(L10n.tr("Ort. Tutma Süresi", en: "Avg Holding Time"), avgDurationStr, L10n.tr("Çıkış kaydı olanlar", en: "Trades with exit time"), Palette.ink)
+                    statBox(L10n.tr("En Uzun Kazanç Serisi", en: "Longest Win Streak"), "\(p.longestWinStreak)", L10n.tr("Mevcut: \(p.currentWinStreak)", en: "Current: \(p.currentWinStreak)"), Palette.positive)
+                    statBox(L10n.tr("En Uzun Zarar Serisi", en: "Longest Loss Streak"), "\(p.longestLossStreak)", L10n.tr("Mevcut: \(p.currentLossStreak)", en: "Current: \(p.currentLossStreak)"), Palette.negative)
+                }
             }
         }
     }

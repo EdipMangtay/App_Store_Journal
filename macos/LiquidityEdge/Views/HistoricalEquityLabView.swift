@@ -60,35 +60,51 @@ struct HistoricalEquityLabView: View {
 
     private var summaryRibbon: some View {
         let cur = store.accountCurrency
-        return GlassRibbon {
-            HStack(spacing: 0) {
-                TerminalMetric(
-                    title: L10n.tr("Kayıtlı Bakiye", en: "Recorded Balance"),
-                    value: Format.money(lab.endingBalance, currency: cur),
-                    color: Palette.ink,
-                    subtitle: "\(L10n.tr("Zirve (HWM)", en: "High-Water Mark")): \(Format.money(lab.highWaterMarkBalance, currency: cur))"
+        let hasCashFlows = (lab.totalDeposits > 0 || lab.totalWithdrawals > 0)
+        return VStack(alignment: .leading, spacing: 10) {
+            GlassRibbon {
+                HStack(spacing: 0) {
+                    TerminalMetric(
+                        title: L10n.tr("İşlem Bakiyesi (Nakit Akışı Hariç)", en: "Trading Balance (Excl. Cash Flows)"),
+                        value: Format.money(lab.endingBalance, currency: cur),
+                        color: Palette.ink,
+                        subtitle: hasCashFlows
+                            ? "\(L10n.tr("Nakit akışlı bakiye", en: "Cash-flow adj.")): \(Format.money(lab.recordedAccountBalance, currency: cur))"
+                            : "\(L10n.tr("Zirve (HWM)", en: "High-Water Mark")): \(Format.money(lab.highWaterMarkBalance, currency: cur))"
+                    )
+                    MetricStripDivider(height: 40)
+                    TerminalMetric(
+                        title: L10n.tr("Birikimli Net K/Z", en: "Cumulative Net PnL"),
+                        value: Format.money(lab.cumulativeRealizedPnL, currency: cur),
+                        color: Palette.outcome(lab.cumulativeRealizedPnL),
+                        subtitle: "n = \(lab.tradeCount) · HWM \(Format.money(lab.highWaterMarkBalance, currency: cur))"
+                    )
+                    MetricStripDivider(height: 40)
+                    TerminalMetric(
+                        title: L10n.tr("Maks. Zirve-Dip Düşüş", en: "Max Peak-to-Trough"),
+                        value: lab.maxPeakToTroughDecline > 0 ? "−" + Format.money(lab.maxPeakToTroughDecline, currency: cur) : Format.money(0, currency: cur),
+                        color: lab.maxPeakToTroughDecline > 0 ? Palette.negative : Palette.ink,
+                        subtitle: "\(Format.percent(lab.maxPeakToTroughPercent)) · \(lab.ongoingDrawdown ? L10n.tr("Devam ediyor", en: "Ongoing") : L10n.tr("Toparlandı", en: "Recovered"))"
+                    )
+                    MetricStripDivider(height: 40)
+                    TerminalMetric(
+                        title: L10n.tr("En Büyük Kayıp / Seri", en: "Largest Loss / Streak"),
+                        value: lab.largestRecordedLoss.map { Format.money($0, currency: cur) } ?? "—",
+                        color: lab.largestRecordedLoss != nil ? Palette.negative : Palette.muted,
+                        subtitle: "\(L10n.tr("Kazanç / Kayıp serisi", en: "Win / Loss streak")): \(lab.longestWinStreak) / \(lab.longestLossStreak)"
+                    )
+                }
+            }
+            if lab.missingExitTimestampCount > 0 {
+                Label(
+                    L10n.tr(
+                        "\(lab.missingExitTimestampCount) işlemde çıkış zamanı eksik; bu kayıtlar için kapanış saati uydurulmaz ve sıralama giriş tarihine göre yapılır.",
+                        en: "\(lab.missingExitTimestampCount) trade(s) lack a closing timestamp; closing times are not fabricated and entry dates are used for sequence ordering."
+                    ),
+                    systemImage: "clock.badge.exclamationmark"
                 )
-                MetricStripDivider(height: 40)
-                TerminalMetric(
-                    title: L10n.tr("Birikimli Net K/Z", en: "Cumulative Net PnL"),
-                    value: Format.money(lab.cumulativeRealizedPnL, currency: cur),
-                    color: Palette.outcome(lab.cumulativeRealizedPnL),
-                    subtitle: "n = \(lab.tradeCount)"
-                )
-                MetricStripDivider(height: 40)
-                TerminalMetric(
-                    title: L10n.tr("Maks. Zirve-Dip Düşüş", en: "Max Peak-to-Trough"),
-                    value: lab.maxPeakToTroughDecline > 0 ? "−" + Format.money(lab.maxPeakToTroughDecline, currency: cur) : Format.money(0, currency: cur),
-                    color: lab.maxPeakToTroughDecline > 0 ? Palette.negative : Palette.ink,
-                    subtitle: "\(Format.percent(lab.maxPeakToTroughPercent)) · \(lab.ongoingDrawdown ? L10n.tr("Devam ediyor", en: "Ongoing") : L10n.tr("Toparlandı", en: "Recovered"))"
-                )
-                MetricStripDivider(height: 40)
-                TerminalMetric(
-                    title: L10n.tr("En Büyük Kayıp / Seri", en: "Largest Loss / Streak"),
-                    value: lab.largestRecordedLoss.map { Format.money($0, currency: cur) } ?? "—",
-                    color: lab.largestRecordedLoss != nil ? Palette.negative : Palette.muted,
-                    subtitle: "\(L10n.tr("Kazanç / Kayıp serisi", en: "Win / Loss streak")): \(lab.longestWinStreak) / \(lab.longestLossStreak)"
-                )
+                .font(.caption)
+                .foregroundStyle(Palette.amber)
             }
         }
     }

@@ -1,4 +1,4 @@
-// Generated from windows/shared/tr.json by scripts/generate-localization.mjs.
+// Journivex bilingual (Turkish / English) localization table and runtime formatter.
 import Foundation
 
 enum AppLanguage: String, CaseIterable, Codable, Identifiable {
@@ -821,12 +821,16 @@ enum L10n {
         return c
     }()
     // Free-form user content must bypass this presentation-only lookup.
-    private static let patterns: [(anchor: String, regex: NSRegularExpression, translated: String)] = translations.filter { $0.key.contains("{0}") }.sorted { $0.key.count == $1.key.count ? $0.key < $1.key : $0.key.count > $1.key.count }.compactMap { key, value in
-        let parts = key.components(separatedBy: try! NSRegularExpression(pattern: "\\{[0-9]+\\}"))
-        let anchor = parts.max(by: { $0.count < $1.count }) ?? ""
-        let pattern = "^" + parts.map(NSRegularExpression.escapedPattern).joined(separator: "(.+?)") + "$"
-        return (anchor, try! NSRegularExpression(pattern: pattern), value)
-    }
+    private static let patterns: [(anchor: String, regex: NSRegularExpression, translated: String)] = {
+        guard let placeholderRegex = try? NSRegularExpression(pattern: "\\{[0-9]+\\}") else { return [] }
+        return translations.filter { $0.key.contains("{0}") }.sorted { $0.key.count == $1.key.count ? $0.key < $1.key : $0.key.count > $1.key.count }.compactMap { key, value in
+            let parts = key.components(separatedBy: placeholderRegex)
+            let anchor = parts.max(by: { $0.count < $1.count }) ?? ""
+            let pattern = "^" + parts.map(NSRegularExpression.escapedPattern).joined(separator: "(.+?)") + "$"
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+            return (anchor, regex, value)
+        }
+    }()
     static func text(_ key: String) -> String {
         if isEnglish { return key }
         if let exact = translations[key] ?? uppercase[key] { return exact }

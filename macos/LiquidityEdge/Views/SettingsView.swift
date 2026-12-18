@@ -745,7 +745,7 @@ struct SettingsView: View {
                 Divider().overlay(Palette.lineSubtle)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 16) {
+                    HStack(spacing: 14) {
                         aboutExternalLink(
                             title: L10n.tr("Gizlilik Politikası", en: "Privacy Policy"),
                             destination: Self.privacyPolicyURL
@@ -755,11 +755,15 @@ struct SettingsView: View {
                             destination: Self.supportPageURL
                         )
                         aboutExternalLink(
-                            title: L10n.tr("Hata Bildirimi (GitHub)", en: "GitHub Issues"),
+                            title: L10n.tr("Kaynak Deposu", en: "Repository"),
+                            destination: AppAttribution.repositoryURL
+                        )
+                        aboutExternalLink(
+                            title: L10n.tr("Hata Bildirimi", en: "GitHub Issues"),
                             destination: Self.issuesPageURL
                         )
                         aboutExternalLink(
-                            title: L10n.tr("Lisans Sözleşmesi", en: "License Agreement"),
+                            title: L10n.tr("Lisans (EULA)", en: "Apple EULA"),
                             destination: Self.licenseAgreementURL
                         )
                         Spacer(minLength: 0)

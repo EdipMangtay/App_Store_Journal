@@ -374,7 +374,13 @@ struct TradeScatterChart: View {
         for point in data {
             guard let x = proxy.position(forX: point.x), let y = proxy.position(forY: point.y) else { continue }
             let distance = hypot(local.x - x, local.y - y)
-            if distance <= 24 && (nearest == nil || distance < nearest!.distance) { nearest = (point.id, distance) }
+            if distance <= 24 {
+                if let current = nearest {
+                    if distance < current.distance { nearest = (point.id, distance) }
+                } else {
+                    nearest = (point.id, distance)
+                }
+            }
         }
         if nearest?.id != selectedID {
             selectedID = nearest?.id

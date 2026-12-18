@@ -135,13 +135,16 @@ enum HistoricalAnalyticsEngine {
         var curve: [CurvePoint]
         var totalCommissions: Double
         var sampleNote: String
+        var distinctCurrencies: [String] = []
+        var isMultiCurrencyMixed: Bool { distinctCurrencies.count > 1 }
     }
 
     static func explore(
         trades: [TradeRecord],
         assignments: [UUID: UUID],
         filter: ExplorerFilter,
-        calendar: Calendar
+        calendar: Calendar,
+        accounts: [TradingAccount] = []
     ) -> ExplorerResult {
         let prepared = TradeSearch.PreparedQuery(filter.query)
         let startBound = filter.fromDate.map { calendar.startOfDay(for: $0) }
@@ -189,15 +192,28 @@ enum HistoricalAnalyticsEngine {
             return true
         }
 
-        let ordered = AnalyticsEngine.ordered(matched)
+        let ordered = AnalyticsEngine.orderedByRealizedDate(matched)
         let perf = AnalyticsEngine.performance(ordered)
         let curve = AnalyticsEngine.curve(ordered)
+        let acctCurrencies = Dictionary(accounts.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
+        let distinctCurrencies: [String]
+        if acctCurrencies.isEmpty {
+            distinctCurrencies = []
+        } else {
+            var set = Set<String>()
+            for t in ordered {
+                let aid = assignments[t.id] ?? TradingAccount.legacyID
+                if let cur = acctCurrencies[aid], !cur.isEmpty { set.insert(cur) }
+            }
+            distinctCurrencies = set.sorted()
+        }
         return ExplorerResult(
             matchedTrades: ordered,
             performance: perf,
             curve: curve,
             totalCommissions: perf.totalFees,
-            sampleNote: sampleSizeNote(for: ordered.count)
+            sampleNote: sampleSizeNote(for: ordered.count),
+            distinctCurrencies: distinctCurrencies
         )
     }
 
@@ -232,10 +248,13 @@ enum HistoricalAnalyticsEngine {
         var pairs: [(r: Double, pnl: Double, isBE: Bool)] = []
         pairs.reserveCapacity(trades.count)
         for t in trades {
-            if let r = t.rMultiple, r.isFinite {
-                pairs.append((r, t.netPnL.isFinite ? t.netPnL : 0, t.isBreakevenOutcome))
-            } else if let risk = t.riskDollars, risk.isFinite, risk > 0, t.netPnL.isFinite {
-                pairs.append((t.netPnL / risk, t.netPnL, t.isBreakevenOutcome))
+            if let r = t.sanitizedRMultiple {
+                pairs.append((r, t.netPnL, t.isBreakevenOutcome))
+            } else if let risk = t.riskDollars, risk.isFinite, risk > 0 {
+                let derived = t.netPnL / risk
+                if derived.isFinite {
+                    pairs.append((derived, t.netPnL, t.isBreakevenOutcome))
+                }
             }
         }
         guard !pairs.isEmpty else { return HistoricalRDistribution() }
@@ -249,12 +268,16 @@ enum HistoricalAnalyticsEngine {
             ? sqrt(max(0, rs.reduce(0.0) { $0 + ($1 - mean) * ($1 - mean) } / (n - 1.0)))
             : nil
 
-        let skew: Double?
+        var skew: Double?
         let skewLabel: String
-        if let sd = stdDev, sd > 1e-9, rs.count >= 3 {
-            let m3 = rs.reduce(0.0) { $0 + pow(($1 - mean) / sd, 3.0) }
+        if let sd = stdDev, sd.isFinite, sd > 1e-9, rs.count >= 3 {
+            let m3 = rs.reduce(0.0) { acc, val in
+                let z = (val - mean) / sd
+                let cube = z * z * z
+                return acc + (cube.isFinite ? cube : 0)
+            }
             let val = (n / ((n - 1.0) * (n - 2.0))) * m3
-            skew = val.isFinite ? val : nil
+            skew = (m3.isFinite && val.isFinite) ? val : nil
             if let v = skew {
                 if v >= 0.5 { skewLabel = L10n.tr("Pozitif çarpık (sağ kuyruk)", en: "Positively skewed (right tail)") }
                 else if v <= -0.5 { skewLabel = L10n.tr("Negatif çarpık (sol kuyruk)", en: "Negatively skewed (left tail)") }
@@ -357,7 +380,12 @@ enum HistoricalAnalyticsEngine {
     struct HistoricalEquityLabReport: Equatable, Sendable {
         var points: [HistoricalEquityPoint] = []
         var startingBalance: Double = 0
+        /// Trading-only ending balance (`startingBalance + cumulativeRealizedPnL`; excludes manual deposits/withdrawals).
         var endingBalance: Double = 0
+        /// Cash-flow-adjusted recorded account balance (`endingBalance + totalDeposits - totalWithdrawals`).
+        var recordedAccountBalance: Double = 0
+        var totalDeposits: Double = 0
+        var totalWithdrawals: Double = 0
         var cumulativeRealizedPnL: Double = 0
         var highWaterMarkBalance: Double = 0
         var maxPeakToTroughDecline: Double = 0
@@ -369,6 +397,7 @@ enum HistoricalAnalyticsEngine {
         var longestDrawdownSeconds: TimeInterval = 0
         var longestRecoverySeconds: TimeInterval? = nil
         var ongoingDrawdown: Bool = false
+        var missingExitTimestampCount: Int = 0
         var episodes: [DrawdownEpisode] = []
         var quarterly: [QuarterlyPerformance] = []
         var returnBins: [ReturnBin] = []
@@ -379,19 +408,30 @@ enum HistoricalAnalyticsEngine {
     static func analyzeEquityAndDrawdown(
         trades: [TradeRecord],
         startingBalance: Double,
-        calendar: Calendar
+        calendar: Calendar,
+        deposits: Double = 0,
+        withdrawals: Double = 0
     ) -> HistoricalEquityLabReport {
-        let ordered = AnalyticsEngine.ordered(trades)
+        let ordered = AnalyticsEngine.orderedByRealizedDate(trades)
         let safeStart = (startingBalance.isFinite && startingBalance > 0) ? startingBalance : 50_000.0
+        let safeDeposits = (deposits.isFinite && deposits >= 0) ? deposits : 0.0
+        let safeWithdrawals = (withdrawals.isFinite && withdrawals >= 0) ? withdrawals : 0.0
         guard let first = ordered.first else {
-            return HistoricalEquityLabReport(startingBalance: safeStart, endingBalance: safeStart, highWaterMarkBalance: safeStart)
+            return HistoricalEquityLabReport(
+                startingBalance: safeStart,
+                endingBalance: safeStart,
+                recordedAccountBalance: safeStart + safeDeposits - safeWithdrawals,
+                totalDeposits: safeDeposits,
+                totalWithdrawals: safeWithdrawals,
+                highWaterMarkBalance: safeStart
+            )
         }
 
         var points: [HistoricalEquityPoint] = []
         points.reserveCapacity(ordered.count + 1)
         points.append(HistoricalEquityPoint(
             id: 0,
-            date: first.date.addingTimeInterval(-1),
+            date: first.realizedDate.addingTimeInterval(-1),
             cumulativePnL: 0,
             recordedBalance: safeStart,
             highWaterMark: safeStart,
@@ -405,16 +445,19 @@ enum HistoricalAnalyticsEngine {
         var maxDeclinePct = 0.0
         var largestLoss: Double? = nil
         var largestGain: Double? = nil
+        var missingExitCount = 0
 
         var episodes: [DrawdownEpisode] = []
-        var activePeakDate = first.date
+        var activePeakDate = first.realizedDate
         var activePeakPnL = 0.0
-        var activeTroughDate = first.date
+        var activeTroughDate = first.realizedDate
         var activeTroughDepth = 0.0
         var inDrawdown = false
 
         for (index, t) in ordered.enumerated() {
-            let pnl = t.netPnL.isFinite ? t.netPnL : 0.0
+            if !t.hasValidExitTimestamp { missingExitCount += 1 }
+            let ts = t.realizedDate
+            let pnl = t.netPnL
             if pnl < 0 { largestLoss = min(largestLoss ?? pnl, pnl) }
             if pnl > 0 { largestGain = max(largestGain ?? pnl, pnl) }
 
@@ -422,13 +465,13 @@ enum HistoricalAnalyticsEngine {
             let bal = safeStart + cumPnL
             if cumPnL >= hwmPnL {
                 if inDrawdown && activeTroughDepth > 0.005 {
-                    let dur = max(0, t.date.timeIntervalSince(activePeakDate))
-                    let rec = max(0, t.date.timeIntervalSince(activeTroughDate))
+                    let dur = max(0, ts.timeIntervalSince(activePeakDate))
+                    let rec = max(0, ts.timeIntervalSince(activeTroughDate))
                     episodes.append(DrawdownEpisode(
                         id: episodes.count + 1,
                         peakDate: activePeakDate,
                         troughDate: activeTroughDate,
-                        recoveryDate: t.date,
+                        recoveryDate: ts,
                         depthDollars: activeTroughDepth,
                         depthPercentOfStarting: (activeTroughDepth / safeStart) * 100.0,
                         durationSeconds: dur,
@@ -437,20 +480,20 @@ enum HistoricalAnalyticsEngine {
                     ))
                 }
                 hwmPnL = cumPnL
-                activePeakDate = t.date
+                activePeakDate = ts
                 activePeakPnL = cumPnL
-                activeTroughDate = t.date
+                activeTroughDate = ts
                 activeTroughDepth = 0
                 inDrawdown = false
             } else {
                 let depth = activePeakPnL - cumPnL
                 if !inDrawdown {
                     inDrawdown = true
-                    activeTroughDate = t.date
+                    activeTroughDate = ts
                     activeTroughDepth = depth
                 } else if depth > activeTroughDepth {
                     activeTroughDepth = depth
-                    activeTroughDate = t.date
+                    activeTroughDate = ts
                 }
             }
 
@@ -463,16 +506,16 @@ enum HistoricalAnalyticsEngine {
 
             points.append(HistoricalEquityPoint(
                 id: index + 1,
-                date: t.date,
+                date: ts,
                 cumulativePnL: cumPnL,
                 recordedBalance: bal,
                 highWaterMark: hwmBal,
                 underwaterDollars: uwDollars,
-                underwaterPercent: uwPct
+                underwaterPercent: uwPct.isFinite ? uwPct : 0
             ))
         }
 
-        if inDrawdown && activeTroughDepth > 0.005, let lastDate = ordered.last?.date {
+        if inDrawdown && activeTroughDepth > 0.005, let lastDate = ordered.last?.realizedDate {
             let dur = max(0, lastDate.timeIntervalSince(activePeakDate))
             episodes.append(DrawdownEpisode(
                 id: episodes.count + 1,
@@ -490,9 +533,9 @@ enum HistoricalAnalyticsEngine {
         let perf = AnalyticsEngine.performance(ordered)
         let uw = WorkstationAnalytics.underwater(ordered)
 
-        // Quarterly performance breakdown
+        // Quarterly realized performance breakdown (grouped by actual realizedDate)
         let quarterBuckets = Dictionary(grouping: ordered) { t -> String in
-            let comps = calendar.dateComponents([.year, .month], from: t.date)
+            let comps = calendar.dateComponents([.year, .month], from: t.realizedDate)
             let y = comps.year ?? 2026
             let m = comps.month ?? 1
             let q = ((m - 1) / 3) + 1
@@ -517,8 +560,7 @@ enum HistoricalAnalyticsEngine {
 
         // Historical trade return (% of starting balance) histogram
         let pctReturns: [Double] = ordered.map { t in
-            let pnl = t.netPnL.isFinite ? t.netPnL : 0.0
-            return (pnl / safeStart) * 100.0
+            (t.netPnL / safeStart) * 100.0
         }
         let retSpecs: [(label: String, isPos: Bool, match: (Double) -> Bool)] = [
             ("≤ -2%", false, { $0 <= -2.0 }),
@@ -535,10 +577,14 @@ enum HistoricalAnalyticsEngine {
             return ReturnBin(id: idx, label: spec.label, count: cnt, percentage: Double(cnt) / totalN * 100.0, isPositive: spec.isPos)
         }
 
+        let tradingEnding = safeStart + cumPnL
         return HistoricalEquityLabReport(
             points: points,
             startingBalance: safeStart,
-            endingBalance: safeStart + cumPnL,
+            endingBalance: tradingEnding,
+            recordedAccountBalance: tradingEnding + safeDeposits - safeWithdrawals,
+            totalDeposits: safeDeposits,
+            totalWithdrawals: safeWithdrawals,
             cumulativeRealizedPnL: cumPnL,
             highWaterMarkBalance: safeStart + hwmPnL,
             maxPeakToTroughDecline: maxDecline,
@@ -550,6 +596,7 @@ enum HistoricalAnalyticsEngine {
             longestDrawdownSeconds: uw.longestSeconds,
             longestRecoverySeconds: uw.longestRecoveredSeconds,
             ongoingDrawdown: uw.ongoing,
+            missingExitTimestampCount: missingExitCount,
             episodes: episodes.sorted { $0.depthDollars == $1.depthDollars ? $0.peakDate < $1.peakDate : $0.depthDollars > $1.depthDollars },
             quarterly: quarterly,
             returnBins: returnBins,
@@ -572,8 +619,8 @@ enum HistoricalAnalyticsEngine {
         periodB: DateInterval,
         labelB: String
     ) -> PeriodComparison {
-        let aTrades = trades.filter { $0.date >= periodA.start && $0.date < periodA.end }
-        let bTrades = trades.filter { $0.date >= periodB.start && $0.date < periodB.end }
+        let aTrades = trades.filter { $0.realizedDate >= periodA.start && $0.realizedDate < periodA.end }
+        let bTrades = trades.filter { $0.realizedDate >= periodB.start && $0.realizedDate < periodB.end }
         return PeriodComparison(
             periodALabel: labelA,
             periodBLabel: labelB,

@@ -15,16 +15,16 @@ struct CalendarView: View {
     @State private var cachedDayStats: [Date: Performance] = [:]
 
     private func computeMonthSnapshot(interval: DateInterval, calendar: Calendar) -> (Performance, [Date: [TradeRecord]], [Date: Performance]) {
-        let monthTrades = store.scopedTrades.filter { $0.date >= interval.start && $0.date < interval.end }
+        let monthTrades = store.scopedTrades.filter { $0.realizedDate >= interval.start && $0.realizedDate < interval.end }
         let p = AnalyticsEngine.performance(monthTrades)
-        let buckets = Dictionary(grouping: monthTrades) { calendar.startOfDay(for: $0.date) }
+        let buckets = Dictionary(grouping: monthTrades) { calendar.startOfDay(for: $0.realizedDate) }
         let dayStats: [Date: Performance] = buckets.mapValues { AnalyticsEngine.performance($0) }
         return (p, buckets, dayStats)
     }
 
     var body: some View {
         let calendar = store.preferences.calendar
-        let interval = calendar.dateInterval(of: .month, for: month)!
+        let interval = calendar.dateInterval(of: .month, for: month) ?? DateInterval(start: calendar.startOfDay(for: month), duration: 28 * 86_400)
         let baseMonthKey = "\(store.selectedAccount.id.uuidString)-\(interval.start.timeIntervalSince1970)-\(calendar.timeZone.identifier)"
         let isStoreCurrentMonth = baseMonthKey == store.scopedCurrentMonthKey
         let monthKey = "\(store.revision)-\(baseMonthKey)"
@@ -36,7 +36,7 @@ struct CalendarView: View {
         let p = snapshot.0
         let buckets = snapshot.1
         let dayStats = snapshot.2
-        let count = calendar.range(of: .day, in: .month, for: month)!.count
+        let count = calendar.range(of: .day, in: .month, for: month)?.count ?? 30
         let offset = (calendar.component(.weekday, from: interval.start) - calendar.firstWeekday + 7) % 7
         let totalRows = Int(ceil(Double(offset + count) / 7.0))
         let maxAbsDayValue: Double = max(1.0, dayStats.values.map { abs(showR ? $0.totalR : $0.netPnL) }.max() ?? 1.0)
@@ -93,9 +93,9 @@ struct CalendarView: View {
                             .buttonStyle(EdgeButtonStyle(prominent: false, compact: true))
                         HStack(spacing: 6) {
                             Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 12, height: 16) }
-                                .buttonStyle(EdgeButtonStyle(prominent: false, compact: true)).help("Önceki ay").accessibilityLabel("Önceki ay")
+                                .buttonStyle(EdgeButtonStyle(prominent: false, compact: true)).help(L10n.tr("Önceki ay", en: "Previous month")).accessibilityLabel(L10n.tr("Önceki ay", en: "Previous month"))
                             Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 12, height: 16) }
-                                .buttonStyle(EdgeButtonStyle(prominent: false, compact: true)).help("Sonraki ay").accessibilityLabel("Sonraki ay")
+                                .buttonStyle(EdgeButtonStyle(prominent: false, compact: true)).help(L10n.tr("Sonraki ay", en: "Next month")).accessibilityLabel(L10n.tr("Sonraki ay", en: "Next month"))
                         }
                     }
                     let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7) + [GridItem(.fixed(112), spacing: 10)]
@@ -117,7 +117,7 @@ struct CalendarView: View {
                                         .accessibilityHidden(true)
                                 } else {
                                     let dayNum = cellIndex - offset + 1
-                                    let date = calendar.date(byAdding: .day, value: dayNum - 1, to: interval.start)!
+                                    let date = calendar.date(byAdding: .day, value: dayNum - 1, to: interval.start) ?? interval.start
                                     let stats = dayStats[date] ?? Performance()
                                     let hasTrades = stats.count > 0
                                     let number = showR ? stats.totalR : stats.netPnL
@@ -143,7 +143,7 @@ struct CalendarView: View {
                                         )
                                     }
                                     .buttonStyle(CalendarDayButtonStyle(selected: selectedDate == date, color: hasTrades ? Palette.outcome(number) : Palette.muted, hasTrades: hasTrades, intensity: intensity))
-                                    .accessibilityLabel("\(Format.date(date, calendar: calendar)), \(stats.count) işlem, \(showR ? (stats.rCount == 0 ? "R kaydedilmedi" : Format.r(stats.totalR)) : Format.money(stats.netPnL, currency: store.accountCurrency))")
+                                    .accessibilityLabel("\(Format.date(date, calendar: calendar)), \(stats.count) \(L10n.tr("işlem", en: "trades")), \(showR ? (stats.rCount == 0 ? L10n.tr("R kaydedilmedi", en: "No R recorded") : Format.r(stats.totalR)) : Format.money(stats.netPnL, currency: store.accountCurrency))")
                                     .accessibilityAddTraits(selectedDate == date ? .isSelected : [])
                                 }
                             }
@@ -202,7 +202,7 @@ struct CalendarView: View {
                         }
                     }
                 } else {
-                    HStack(spacing: 8) { Image(systemName: "cursorarrow.rays"); Text("Ayrıntıları görmek için bir gün seç.") }
+                    HStack(spacing: 8) { Image(systemName: "cursorarrow.rays"); Text(L10n.tr("Ayrıntıları görmek için bir gün seç.", en: "Select a day to inspect recorded trades and notes.")) }
                         .font(.system(size: 12)).foregroundStyle(Palette.muted).frame(maxWidth: .infinity).padding(.vertical, 10)
                 }
             }.pagePadding()

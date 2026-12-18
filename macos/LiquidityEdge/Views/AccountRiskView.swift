@@ -3,11 +3,11 @@ import SwiftUI
 struct AccountPicker: View {
     @Environment(JournalStore.self) private var store
     var body: some View {
-        Picker("Hesap", selection: Binding(get: { store.selectedAccount.id }, set: { id in
+        Picker(L10n.tr("Hesap", en: "Account"), selection: Binding(get: { store.selectedAccount.id }, set: { id in
             do { try store.updateWorkspace { $0.selectedAccountID = id } } catch { store.report(error) }
         })) {
             ForEach(store.workspace.accounts) { account in Text(account.displayName + (account.active ? "" : " · \(L10n.tr("Arşiv", en: "Archived"))")).tag(account.id) }
-        }.labelsHidden().frame(maxWidth: 210).help("Tüm performans ekranları seçili hesaba göre filtrelenir.")
+        }.labelsHidden().frame(maxWidth: 210).help(L10n.tr("Tüm performans ekranları seçili hesaba göre filtrelenir.", en: "All performance screens filter by the selected account."))
     }
 }
 struct AccountRiskView: View {
@@ -36,18 +36,43 @@ struct AccountRiskView: View {
                 }
                 GlassRibbon(accent: Palette.outcome(risk.realized)) {
                     HStack(spacing: 0) {
-                        TerminalMetric(title: L10n.tr("Kayıtlı Bakiye", en: "Recorded Balance"), value: Format.money(risk.balance, currency: account.currency), subtitle: "\(L10n.tr("Başlangıç", en: "Start")) \(Format.money(account.startingBalance, currency: account.currency)) · \(L10n.tr("Masraf", en: "Fees")) \(Format.money(risk.totalFees, currency: account.currency))")
+                        TerminalMetric(
+                            title: L10n.tr("Kayıtlı Bakiye (Nakit Akışlı)", en: "Recorded Balance (Cash-Flow Adj.)"),
+                            value: Format.money(risk.balance, currency: account.currency),
+                            subtitle: "\(L10n.tr("İşlem Bakiyesi", en: "Trading Only")) \(Format.money(risk.tradingBalance, currency: account.currency)) · \(L10n.tr("Masraf", en: "Fees")) \(Format.money(risk.totalFees, currency: account.currency))"
+                        )
                         riskDivider
-                        TerminalMetric(title: L10n.tr("Gerçekleşen Net", en: "Realized Net"), value: Format.money(risk.realized, currency: account.currency), color: Palette.outcome(risk.realized), subtitle: "\(L10n.tr("Yatırma/Çekme", en: "Dep/Wdr")): +\(Format.money(risk.totalDeposits, currency: account.currency)) / −\(Format.money(risk.totalWithdrawals, currency: account.currency))")
+                        TerminalMetric(
+                            title: L10n.tr("Gerçekleşen İşlem Net", en: "Realized Trading Net"),
+                            value: Format.money(risk.realized, currency: account.currency),
+                            color: Palette.outcome(risk.realized),
+                            subtitle: "\(L10n.tr("Yatırma/Çekme", en: "Dep/Wdr")): +\(Format.money(risk.totalDeposits, currency: account.currency)) / −\(Format.money(risk.totalWithdrawals, currency: account.currency))"
+                        )
                         riskDivider
-                        TerminalMetric(title: L10n.tr("Kayıp Sınırına Mesafe", en: "Configured Limit Buffer"), value: risk.remaining.map { Format.money($0, currency: account.currency) } ?? L10n.tr("Doğrulanamıyor / Tanımsız", en: "Unavailable / Not set"), color: (risk.remaining ?? 0) < 0 ? Palette.red : Palette.ink, subtitle: account.rules.drawdownMethod)
+                        TerminalMetric(
+                            title: L10n.tr("Kayıp Sınırına Mesafe", en: "Configured Limit Buffer"),
+                            value: risk.remaining.map { Format.money($0, currency: account.currency) } ?? L10n.tr("Doğrulanamıyor / Tanımsız", en: "Unavailable / Not set"),
+                            color: (risk.remaining ?? 0) < 0 ? Palette.red : Palette.ink,
+                            subtitle: "\(account.rules.drawdownMethod) · \(L10n.tr("Yalnızca işlem K/Z", en: "Trading P&L only"))"
+                        )
                         riskDivider
-                        TerminalMetric(title: L10n.tr("İşlem Günü", en: "Trading Days"), value: "\(risk.days) / \(account.rules.minimumDays.map(String.init) ?? "—")", subtitle: L10n.tr("Bugün \(risk.todayCount) giriş", en: "\(risk.todayCount) entries today"))
+                        TerminalMetric(
+                            title: L10n.tr("İşlem Günü", en: "Trading Days"),
+                            value: "\(risk.days) / \(account.rules.minimumDays.map(String.init) ?? "—")",
+                            subtitle: L10n.tr("Bugün \(risk.todayCount) giriş", en: "\(risk.todayCount) entries today")
+                        )
                     }
                 }
                 .edgeEntrance(delay: 0.03)
                 .tourAnchor(.accountsRisk)
-                if risk.unverified { Label(L10n.tr("Mevcut tarihsel verilerle doğrulanamıyor: çıkış zamanı eksik veya kural canlı gün içi equity verisi gerektiriyor. Canlı aracı kurum verisi mevcut değildir.", en: "Unverifiable using available historical data: exit timestamp missing or rule requires live intraday equity. Live brokerage equity is unavailable."), systemImage: "exclamationmark.shield").foregroundStyle(Palette.amber).font(.callout) }
+                if risk.unverified {
+                    Label(
+                        risk.unverifiedReason ?? L10n.tr("Mevcut tarihsel verilerle doğrulanamıyor: çıkış zamanı eksik veya kural canlı gün içi equity verisi gerektiriyor. Canlı aracı kurum verisi mevcut değildir.", en: "Unverifiable using available historical data: exit timestamp missing or rule requires live intraday equity. Live brokerage equity is unavailable."),
+                        systemImage: "exclamationmark.shield"
+                    )
+                    .foregroundStyle(Palette.amber)
+                    .font(.callout)
+                }
                 if risk.historicalBreach { Label(L10n.tr("Kayıtlı kapanışlarda kullanıcı tanımlı kayıp sınırı aşıldı. Geçmiş ihlal sonraki kazançla silinmez.", en: "Recorded executions breached a user-configured loss limit. Historical breaches are not erased by later profits."), systemImage: "exclamationmark.triangle").foregroundStyle(Palette.red).font(.callout) }
                 HStack(alignment: .top, spacing: 24) {
                     Panel(title: L10n.tr("Hesap Performansı", en: "Account Performance"), subtitle: L10n.tr("İşlem kayıtları · Net sonuç", en: "Recorded executions · Net P&L")) {
@@ -211,29 +236,29 @@ struct AccountEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("Hesap ve risk kuralları").font(.title2.weight(.semibold))
+                Text(L10n.tr("Hesap ve Kurallar", en: "Account & Rules")).font(.title2.weight(.semibold))
                 Spacer()
-                Button("İptal") { dismiss() }.buttonStyle(EdgeButtonStyle(prominent: false, compact: true)).keyboardShortcut(.cancelAction)
-                Button("Kaydet", action: save).buttonStyle(EdgeButtonStyle(compact: true)).keyboardShortcut("s", modifiers: .command)
+                Button(L10n.tr("İptal", en: "Cancel")) { dismiss() }.buttonStyle(EdgeButtonStyle(prominent: false, compact: true)).keyboardShortcut(.cancelAction)
+                Button(L10n.tr("Kaydet", en: "Save"), action: save).buttonStyle(EdgeButtonStyle(compact: true)).keyboardShortcut("s", modifiers: .command)
             }
             Form {
-                TextField("Hesap adı", text: $account.name)
-                TextField("Para birimi (ISO)", text: $account.currency)
-                TextField("Başlangıç bakiyesi", text: $startingBalanceText)
-                Picker("Hesap tipi", selection: $account.category) { ForEach(["Personal", "Evaluation", "Funded", "Other"], id: \.self) { Text($0) } }
-                Toggle("Aktif hesap", isOn: $account.active)
-                Section("İsteğe bağlı kurallar · boş = tanımlanmamış") {
-                    TextField("Kâr hedefi", text: $profitTargetText)
-                    TextField("Günlük kayıp tutarı", text: $dailyLossText)
-                    TextField("Maksimum kayıp tutarı", text: $maximumLossText)
-                    Picker("Drawdown yöntemi", selection: $account.rules.drawdownMethod) { ForEach(["Static", "End of day", "Intraday equity"], id: \.self) { Text($0) } }
-                    TextField("Minimum işlem günü", text: $minimumDaysText)
-                    TextField("En iyi gün / net kâr üst sınırı (%)", text: $consistencyText)
-                    TextField("İşlem başına risk tutarı", text: $riskPerTradeText)
-                    TextField("Günlük işlem sayısı", text: $dailyTradeCountText)
+                TextField(L10n.tr("Hesap adı", en: "Account name"), text: $account.name)
+                TextField(L10n.tr("Para birimi (ISO)", en: "Currency (ISO)"), text: $account.currency)
+                TextField(L10n.tr("Başlangıç bakiyesi", en: "Starting balance"), text: $startingBalanceText)
+                Picker(L10n.tr("Hesap tipi", en: "Account type"), selection: $account.category) { ForEach(["Personal", "Evaluation", "Funded", "Other"], id: \.self) { Text($0) } }
+                Toggle(L10n.tr("Aktif hesap", en: "Active account"), isOn: $account.active)
+                Section(L10n.tr("İsteğe bağlı kurallar · boş = tanımlanmamış", en: "Optional user rules · blank = not set")) {
+                    TextField(L10n.tr("Kâr hedefi", en: "Profit target"), text: $profitTargetText)
+                    TextField(L10n.tr("Günlük kayıp tutarı", en: "Daily loss limit"), text: $dailyLossText)
+                    TextField(L10n.tr("Maksimum kayıp tutarı", en: "Maximum loss limit"), text: $maximumLossText)
+                    Picker(L10n.tr("Drawdown yöntemi", en: "Drawdown method"), selection: $account.rules.drawdownMethod) { ForEach(["Static", "End of day", "Intraday equity"], id: \.self) { Text($0) } }
+                    TextField(L10n.tr("Minimum işlem günü", en: "Minimum trading days"), text: $minimumDaysText)
+                    TextField(L10n.tr("En iyi gün / net kâr üst sınırı (%)", en: "Best day / net profit cap (%)"), text: $consistencyText)
+                    TextField(L10n.tr("İşlem başına risk tutarı", en: "Per-trade risk cap"), text: $riskPerTradeText)
+                    TextField(L10n.tr("Günlük işlem sayısı", en: "Daily trade count cap"), text: $dailyTradeCountText)
                 }
             }.formStyle(.grouped)
-            Text("Hesabı pasifleştirmek geçmiş işlemleri korur. Para birimini değiştirmek tutarları dönüştürmez.").font(.caption).foregroundStyle(Palette.muted)
+            Text(L10n.tr("Hesabı pasifleştirmek geçmiş işlemleri korur. Para birimini değiştirmek tutarları dönüştürmez.", en: "Archiving an account preserves past trades. Changing the currency code does not convert amounts.")).font(.caption).foregroundStyle(Palette.muted)
             if let error { Text(error).foregroundStyle(Palette.red).font(.caption) }
         }.padding(24).frame(width: 620, height: 680).background(Palette.canvas).foregroundStyle(Palette.ink).tint(Palette.mint)
     }

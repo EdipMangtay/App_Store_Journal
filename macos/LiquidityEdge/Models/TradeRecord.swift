@@ -296,7 +296,29 @@ struct TradeRecord: Codable, Identifiable, Hashable {
         notes = try c.decodeIfPresent(TradeNotes.self, forKey: .notes) ?? TradeNotes()
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
-    var netPnL: Double { grossPnL - fees }
+    /// Sanitized finite gross PnL (guards analytics against non-finite imported/corrupted values).
+    var sanitizedGrossPnL: Double { grossPnL.isFinite ? grossPnL : 0.0 }
+    /// Sanitized non-negative finite fee cost (negative or non-finite values are rejected by validation and treated as 0 in analytics).
+    var sanitizedFees: Double { (fees.isFinite && fees >= 0) ? fees : 0.0 }
+    /// Realized net monetary outcome after validated fees (guaranteed finite).
+    var netPnL: Double { sanitizedGrossPnL - sanitizedFees }
+    /// Finite recorded R-multiple when present.
+    var sanitizedRMultiple: Double? {
+        guard let r = rMultiple, r.isFinite else { return nil }
+        return r
+    }
+    /// True when this trade carries an explicit, valid closing timestamp (`exitDate >= date`).
+    var hasValidExitTimestamp: Bool {
+        guard let exitDate else { return false }
+        return exitDate >= date
+    }
+    /// Chronological timestamp for realized equity, drawdown, and realized daily/monthly PnL.
+    /// Uses the actual user-recorded `exitDate` when valid; falls back to entry `date` ONLY for
+    /// aggregate sequencing when `exitDate` is absent (never mutates or fabricates `exitDate`).
+    var realizedDate: Date {
+        guard let exitDate, exitDate >= date else { return date }
+        return exitDate
+    }
     var isBreakevenOutcome: Bool { isBreakeven || abs(netPnL) < 0.005 }
     var isWin: Bool { !isBreakevenOutcome && netPnL >= 0.005 }
     var isLoss: Bool { !isBreakevenOutcome && netPnL <= -0.005 }
@@ -332,10 +354,18 @@ struct TradeRecord: Codable, Identifiable, Hashable {
         return netPnL > 0 ? (compliant ? .validWinner : .invalidWinner) : (compliant ? .validLoser : .invalidLoser)
     }
     var plannedRR: Double? {
-        guard let entryPrice, let stopLoss, let takeProfit, abs(entryPrice - stopLoss) > 0 else { return nil }
-        return abs(takeProfit - entryPrice) / abs(entryPrice - stopLoss)
+        guard let entryPrice, let stopLoss, let takeProfit,
+              entryPrice.isFinite, stopLoss.isFinite, takeProfit.isFinite else { return nil }
+        let riskDist = abs(entryPrice - stopLoss)
+        guard riskDist > 1e-12 else { return nil }
+        let ratio = abs(takeProfit - entryPrice) / riskDist
+        return ratio.isFinite ? ratio : nil
     }
-    var duration: TimeInterval? { exitDate.map { $0.timeIntervalSince(date) } }
+    var duration: TimeInterval? {
+        guard let exitDate, exitDate >= date else { return nil }
+        let span = exitDate.timeIntervalSince(date)
+        return span.isFinite ? span : nil
+    }
     var validationError: String? {
         if instrument.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Enter an instrument." }
         let numbers = [entryPrice, stopLoss, takeProfit, exitPrice, positionSize, riskDollars, riskPercent, grossPnL, fees, rMultiple, crt.high, crt.low].compactMap { $0 }

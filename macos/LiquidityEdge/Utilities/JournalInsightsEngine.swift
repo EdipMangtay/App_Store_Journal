@@ -93,15 +93,15 @@ enum JournalInsightsEngine {
         calendar: Calendar
     ) -> InsightsReport {
         let ordered = AnalyticsEngine.ordered(trades)
-        guard !ordered.isEmpty else {
+        guard let first = ordered.first, let last = ordered.last else {
             return InsightsReport(
                 periodLabel: L10n.tr("Seçili aralıkta kayıt yok", en: "No records in selected period"),
                 sampleSize: 0
             )
         }
 
-        let firstDate = ordered.first!.date
-        let lastDate = ordered.last!.date
+        let firstDate = first.date
+        let lastDate = last.realizedDate
         let fmt = DateFormatter()
         fmt.calendar = calendar
         fmt.timeZone = calendar.timeZone
@@ -126,13 +126,21 @@ enum JournalInsightsEngine {
         let compliantPerf = AnalyticsEngine.performance(compliantTrades)
         let violatedPerf = AnalyticsEngine.performance(violatedTrades)
 
-        // Review completion & missing information audit
-        let reviewedTrades = ordered.filter { t in
-            if let rev = tradeReviews[t.id], rev.isCompleted { return true }
-            return !t.notes.lesson.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && !t.notes.thesis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // Review completion & missing information audit (O(N) set lookup, avoiding quadratic scans on 50k+ journals)
+        var reviewedTrades: [TradeRecord] = []
+        var unreviewedTrades: [TradeRecord] = []
+        reviewedTrades.reserveCapacity(ordered.count)
+        unreviewedTrades.reserveCapacity(ordered.count)
+        for t in ordered {
+            let isRev: Bool
+            if let rev = tradeReviews[t.id], rev.isCompleted {
+                isRev = true
+            } else {
+                isRev = !t.notes.lesson.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && !t.notes.thesis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            if isRev { reviewedTrades.append(t) } else { unreviewedTrades.append(t) }
         }
-        let unreviewedTrades = ordered.filter { t in !reviewedTrades.contains(where: { $0.id == t.id }) }
         let missingExit = ordered.filter { $0.exitDate == nil }
         let missingRisk = ordered.filter { ($0.riskDollars ?? 0) <= 0 && $0.rMultiple == nil }
         let missingNotes = ordered.filter {

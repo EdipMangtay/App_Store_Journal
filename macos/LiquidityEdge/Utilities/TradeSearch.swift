@@ -3,7 +3,8 @@ import Foundation
 enum TradeSearch {
     private static let haystackCache: NSCache<NSString, NSString> = {
         let cache = NSCache<NSString, NSString>()
-        cache.countLimit = 8192
+        // Sized above 50,000 trades to avoid LRU cache thrashing on large historical journals.
+        cache.countLimit = 65_536
         return cache
     }()
 
@@ -43,6 +44,7 @@ enum TradeSearch {
         fnv1aMix(&h, trade.notes.lesson)
         fnv1aMix(&h, trade.classification.rawValue)
         fnv1aMix(&h, trade.isBreakeven ? "be" : "nb")
+        fnv1aMix(&h, L10n.isEnglish ? "en" : "tr")
         for item in trade.tags { fnv1aMix(&h, item) }
         for item in trade.brokenRules { fnv1aMix(&h, item) }
         for item in trade.confirmations { fnv1aMix(&h, item) }
@@ -116,8 +118,30 @@ enum TradeSearch {
         }
     }
 
+    /// Fast ASCII + Turkish normalizer; avoids heavy ICU diacritic folding on 99% of trade records.
     private static func normalize(_ value: String) -> String {
-        value.lowercased().replacingOccurrences(of: "ı", with: "i").folding(options: .diacriticInsensitive, locale: L10n.locale)
+        var out: [UInt8] = []
+        out.reserveCapacity(value.utf8.count)
+        for scalar in value.unicodeScalars {
+            let v = scalar.value
+            if v < 0x80 {
+                // Fast ASCII lowercase
+                out.append((v >= 65 && v <= 90) ? UInt8(v + 32) : UInt8(v))
+            } else {
+                switch v {
+                case 0x0130, 0x0131: out.append(0x69) // İ, ı -> i
+                case 0x011E, 0x011F: out.append(0x67) // Ğ, ğ -> g
+                case 0x015E, 0x015F: out.append(0x73) // Ş, ş -> s
+                case 0x00D6, 0x00F6: out.append(0x6F) // Ö, ö -> o
+                case 0x00DC, 0x00FC: out.append(0x75) // Ü, ü -> u
+                case 0x00C7, 0x00E7: out.append(0x63) // Ç, ç -> c
+                default:
+                    // Fallback to full ICU diacritic folding for any other Unicode script
+                    return value.lowercased().replacingOccurrences(of: "ı", with: "i").folding(options: .diacriticInsensitive, locale: L10n.locale)
+                }
+            }
+        }
+        return String(decoding: out, as: UTF8.self)
     }
 
     private struct SpecialPhrase {
@@ -192,8 +216,18 @@ enum TradeSearch {
             for pred in predicates where !pred(trade) { return false }
             guard !remainingTokens.isEmpty else { return true }
             let haystack = TradeSearch.cachedHaystack(for: trade)
-            return remainingTokens.allSatisfy { haystack.contains($0) }
+            for token in remainingTokens {
+                if haystack.range(of: token, options: [.literal]) == nil { return false }
+            }
+            return true
         }
+    }
+
+    /// Fast batch filter for large journals (avoids repeated query preparation).
+    static func filter(_ trades: [TradeRecord], query: String) -> [TradeRecord] {
+        let prepared = PreparedQuery(query)
+        guard !prepared.isEmpty else { return trades }
+        return trades.filter { prepared.matches($0) }
     }
 
     static func matches(_ trade: TradeRecord, query: String) -> Bool {

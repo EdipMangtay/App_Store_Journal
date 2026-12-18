@@ -1,6 +1,0 @@
-Target bundle: /Users/mangtay/Trading_journals/macos/build/dmg-app-qa/Journivex.app
-Universal binary size: 46.32 MB
-Previous Liquidity Edge binary size (read-only ref): 9.26 MB
-Cold launch (fresh store): store_ready=85.7 ms | idle_rss_3s=99.8 MB | idle_rss_5s=99.8 MB | idle_cpu_3s=0.0% | idle_cpu_5s=0.0%
-Warm launch #1 (existing store): store_ready=2.9 ms | idle_rss_3s=97.0 MB | idle_rss_5s=97.0 MB | idle_cpu_3s=0.0% | idle_cpu_5s=0.0%
-Warm launch #2 (existing store): store_ready=3.2 ms | idle_rss_3s=99.6 MB | idle_rss_5s=99.6 MB | idle_cpu_3s=0.0% | idle_cpu_5s=0.0%

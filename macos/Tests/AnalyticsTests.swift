@@ -113,10 +113,17 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertEqual(p.winRate + p.lossRate + p.breakevenRate, 100.0, accuracy: 0.0001)
         XCTAssertEqual(p.decidedCount, 3)
         XCTAssertEqual(p.decidedWinRate, 200.0 / 3.0, accuracy: 0.0001)
-        // BE fees/slippage stay in exact account netPnL but do NOT pollute averageWinner/averageLoser
+        // BE fees/slippage stay in exact account netPnL AND monetary grossProfit/grossLoss while NOT polluting averageWinner/averageLoser
         XCTAssertEqual(p.netPnL, 199.0, accuracy: 0.0001)
+        XCTAssertEqual(p.grossProfit, 304.0, accuracy: 0.0001)
+        XCTAssertEqual(p.grossLoss, 105.0, accuracy: 0.0001)
+        XCTAssertEqual(p.grossProfit - p.grossLoss, p.netPnL, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(p.profitFactor), 304.0 / 105.0, accuracy: 0.0001)
+        XCTAssertEqual(p.breakevenNetPnL, -1.0, accuracy: 0.0001)
+        XCTAssertEqual(p.classifiedWinPnL - p.classifiedLossPnL + p.breakevenNetPnL, p.netPnL, accuracy: 0.0001)
         XCTAssertEqual(p.averageWinner, 150.0, accuracy: 0.0001)
         XCTAssertEqual(p.averageLoser, -100.0, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(p.payoffRatio), 1.5, accuracy: 0.0001)
 
         // Search queries separate BE cleanly from winner/loser
         XCTAssertTrue(TradeSearch.matches(beWithFee, query: "BE"))
@@ -151,6 +158,104 @@ final class AnalyticsTests: XCTestCase {
         var t = trade(1); t.exitDate = t.date.addingTimeInterval(3600); XCTAssertEqual(AnalyticsEngine.performance([t]).averageDuration, 3600)
         t.exitDate = t.date.addingTimeInterval(-1); XCTAssertNotNil(t.validationError)
     }
+    func testRealizedExitChronologyForOverlappingTradesAndMissingExits() {
+        let base = Date(timeIntervalSince1970: 1_730_000_000)
+        // Trade A entered first (Day 0 09:00) but exited LAST (Day 3 15:00): +1000
+        var a = trade(1000, r: 2.0)
+        a.date = base
+        a.exitDate = base.addingTimeInterval(3 * 86_400 + 6 * 3600)
+        // Trade B entered second (Day 0 10:00) and exited FIRST (Day 0 12:00): -500
+        var b = trade(-500, r: -1.0)
+        b.date = base.addingTimeInterval(3600)
+        b.exitDate = base.addingTimeInterval(3 * 3600)
+        // Trade C entered third (Day 1 10:00) and exited SECOND (Day 1 12:00): -500
+        var c = trade(-500, r: -1.0)
+        c.date = base.addingTimeInterval(86_400 + 3600)
+        c.exitDate = base.addingTimeInterval(86_400 + 3 * 3600)
+
+        let byEntry = AnalyticsEngine.orderedByEntry([c, a, b])
+        XCTAssertEqual(byEntry.map(\.id), [a.id, b.id, c.id])
+
+        let byRealized = AnalyticsEngine.orderedByRealizedDate([a, b, c])
+        XCTAssertEqual(byRealized.map(\.id), [b.id, c.id, a.id])
+
+        let p = AnalyticsEngine.performance([a, b, c])
+        XCTAssertEqual(p.maxDrawdown, 1000.0, accuracy: 1e-6)
+        XCTAssertEqual(p.longestLossStreak, 2)
+        XCTAssertEqual(p.currentLossStreak, 0)
+        XCTAssertEqual(p.currentWinStreak, 1)
+        XCTAssertEqual(p.missingExitTimestampCount, 0)
+
+        let curve = AnalyticsEngine.curve([a, b, c])
+        XCTAssertEqual(curve.count, 4)
+        XCTAssertEqual(curve[1].date, b.exitDate)
+        XCTAssertEqual(curve[1].equity, -500.0, accuracy: 1e-6)
+        XCTAssertEqual(curve[2].date, c.exitDate)
+        XCTAssertEqual(curve[2].equity, -1000.0, accuracy: 1e-6)
+        XCTAssertEqual(curve[3].date, a.exitDate)
+        XCTAssertEqual(curve[3].equity, 0.0, accuracy: 1e-6)
+        XCTAssertTrue(curve.allSatisfy(\.hasExplicitExitDate))
+
+        // Identical exit timestamps must sort deterministically regardless of input permutation
+        var t1 = trade(100); t1.date = base; t1.exitDate = base.addingTimeInterval(600)
+        var t2 = trade(-50); t2.date = base; t2.exitDate = base.addingTimeInterval(600)
+        XCTAssertEqual(AnalyticsEngine.orderedByRealizedDate([t1, t2]).map(\.id), AnalyticsEngine.orderedByRealizedDate([t2, t1]).map(\.id))
+
+        // Missing exit timestamp must NOT fabricate exitDate and must increment missingExitTimestampCount
+        var noExit = trade(200); noExit.date = base; noExit.exitDate = nil
+        var invalidExit = trade(-100); invalidExit.date = base.addingTimeInterval(3600); invalidExit.exitDate = base // exit < entry
+        XCTAssertNil(noExit.exitDate)
+        XCTAssertFalse(noExit.hasValidExitTimestamp)
+        XCTAssertNil(invalidExit.duration)
+        XCTAssertFalse(invalidExit.hasValidExitTimestamp)
+        let mixedPerf = AnalyticsEngine.performance([noExit, invalidExit])
+        XCTAssertEqual(mixedPerf.missingExitTimestampCount, 2)
+        let mixedCurve = AnalyticsEngine.curve([noExit, invalidExit])
+        XCTAssertFalse(mixedCurve[1].hasExplicitExitDate)
+    }
+
+    func testBreakevenCommissionAccountingAndNumericalRobustness() throws {
+        // 1. All manually classified breakeven trades with $5 fees each -> grossLoss = $15, PF = 0.0, netPnL = -$15
+        let beTrades: [TradeRecord] = (0..<3).map { i in
+            var t = trade(0, r: 0, day: i)
+            t.fees = 5.0
+            t.isBreakeven = true
+            t.exitDate = t.date.addingTimeInterval(600)
+            return t
+        }
+        let allBE = AnalyticsEngine.performance(beTrades)
+        XCTAssertEqual(allBE.wins, 0)
+        XCTAssertEqual(allBE.losses, 0)
+        XCTAssertEqual(allBE.breakevens, 3)
+        XCTAssertEqual(allBE.grossProfit, 0.0, accuracy: 1e-6)
+        XCTAssertEqual(allBE.grossLoss, 15.0, accuracy: 1e-6)
+        XCTAssertEqual(allBE.netPnL, -15.0, accuracy: 1e-6)
+        XCTAssertEqual(allBE.grossProfit - allBE.grossLoss, allBE.netPnL, accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(allBE.profitFactor), 0.0, accuracy: 1e-6)
+        XCTAssertNil(allBE.payoffRatio)
+        XCTAssertNil(allBE.decidedWinRateOptional)
+        XCTAssertEqual(allBE.expectancy, -5.0, accuracy: 1e-6)
+        XCTAssertEqual(allBE.totalFees, 15.0, accuracy: 1e-6)
+
+        // 2. Pure zero-PnL trade (zero fees): PF undefined
+        var pureZero = trade(0, r: 0); pureZero.fees = 0; pureZero.isBreakeven = true
+        let zp = AnalyticsEngine.performance([pureZero])
+        XCTAssertNil(zp.profitFactor)
+        XCTAssertNil(zp.payoffRatio)
+
+        // 3. Negative fees and non-finite inputs are rejected by validation and sanitized in analytics
+        var negFee = trade(100); negFee.fees = -25
+        XCTAssertNotNil(negFee.validationError)
+        XCTAssertEqual(negFee.sanitizedFees, 0.0)
+        XCTAssertEqual(negFee.netPnL, 100.0, accuracy: 1e-6)
+
+        var badNum = trade(.nan, r: .infinity); badNum.fees = .nan
+        XCTAssertNotNil(badNum.validationError)
+        let badCurve = AnalyticsEngine.curve([badNum, trade(50, r: 1, day: 1)])
+        XCTAssertTrue(badCurve.allSatisfy { $0.equity.isFinite && $0.r.isFinite && $0.drawdown.isFinite })
+        XCTAssertNil(AnalyticsEngine.correlation([(1, .nan), (2, .infinity), (3, 1)]))
+    }
+
     func testThousandTradeAnalysis() {
         let data = (0..<1000).map { i -> TradeRecord in var t = trade(i % 3 == 0 ? -100 : 150, r: i % 3 == 0 ? -1 : 1.5, day: i); t.qt.enabled = true; t.qt.valid = true; t.qt.aligned = true; t.crt.enabled = true; t.crt.confirmed = true; return t }
         measure {

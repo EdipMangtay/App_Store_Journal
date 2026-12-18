@@ -12,7 +12,7 @@ This repository is published publicly for transparency, reproducibility, and rev
 
 | Component | Owner / Source | Redistributed in Repo | Redistribution & License Basis |
 |---|---|---|---|
-| Application Swift / SwiftUI / AppKit source (`macos/LiquidityEdge/`) | Edip Mangtay | Yes | Developer-owned; All Rights Reserved |
+| Application Swift / SwiftUI / AppKit source (`macos/Logverna/`) | Edip Mangtay | Yes | Developer-owned; All Rights Reserved |
 | Automated tests (`macos/Tests/`) | Edip Mangtay | Yes | Developer-owned; All Rights Reserved |
 | Build, archive, verification & preview scripts (`macos/Scripts/`) | Edip Mangtay | Yes | Developer-owned; All Rights Reserved |
 | Application icon (`AppIcon.appiconset`) | Edip Mangtay (generated procedurally via `macos/Scripts/generate-icon.swift` using Core Graphics) | Yes | Original developer-created artwork; zero third-party graphics |
@@ -24,14 +24,14 @@ This repository is published publicly for transparency, reproducibility, and rev
 
 ## 3. Third-Party Dependencies
 
-Journivex has **zero third-party runtime or compile-time code dependencies** — no external SwiftPM packages, CocoaPods, Carthage frameworks, vendored libraries, custom font files, or third-party stock images. `macos/Package.swift` declares zero external dependencies, so no `Package.resolved` lock file is required.
+Logverna has **zero third-party runtime or compile-time code dependencies** — no external SwiftPM packages, CocoaPods, Carthage frameworks, vendored libraries, custom font files, or third-party stock images. `macos/Package.swift` declares zero external dependencies, so no `Package.resolved` lock file is required.
 
 ## 4. Trademarks & Brand Review Caveat
 
-- Apple, Mac, macOS, Mac App Store, Xcode, SF Symbols, and San Francisco are trademarks of Apple Inc. Journivex is not endorsed by or affiliated with Apple Inc.
+- Apple, Mac, macOS, Mac App Store, Xcode, SF Symbols, and San Francisco are trademarks of Apple Inc. Logverna is not endorsed by or affiliated with Apple Inc.
 - GitHub is a trademark of GitHub, Inc.
-- Journivex is not affiliated with, endorsed by, or sponsored by any brokerage, exchange, proprietary trading firm, or financial educator. Sample instrument/strategy labels in the isolated Demo Workspace represent generic trading terminology.
-- **Unresolved Trademark Clearance Notice:** Preliminary public searches for `"Journivex"` found no exact registered trademark match in publicly indexed records, but identified potentially confusingly similar existing names — notably **`Journnex`** (an existing trading journal and analytics software platform), **`Journyx®`** (registered software trademark of Journyx, Inc. with App Store apps), **`Journiv`** (journaling software), **`Journex`** (App Store apps), and phonetically similar **`JOURNAVX®`** (Vertex Pharmaceuticals). A preliminary search is **not** formal legal trademark clearance; the developer should obtain independent trademark counsel before final public brand launch.
+- Logverna is not affiliated with, endorsed by, or sponsored by any brokerage, exchange, proprietary trading firm, or financial educator. Sample instrument/strategy labels in the isolated Demo Workspace represent generic trading terminology.
+- **Preliminary Trademark Search Notice (Not Legal Clearance):** Preliminary public searches on 2026-12-18 covering the Apple App Store (iTunes Search API), GitHub repository index, and general web search found **zero exact matches** for `"Logverna"` in software, finance, or trading applications. Similar non-exact spellings exist outside trading journals (e.g., several small personal/logging GitHub repositories named `Logvera` and unrelated audio track titles `Loverna` / `Loevera`). A preliminary public search does **not** constitute worldwide or national legal trademark clearance (official USPTO, EUIPO/TMview, WIPO, and TÜRKPATENT registers and Nice Classes 9/36/42 require formal legal search by trademark counsel).
 
 ## 5. Components Requiring Additional Permission
 

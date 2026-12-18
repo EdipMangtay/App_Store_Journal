@@ -238,7 +238,7 @@ enum ProductTourStep: Int, CaseIterable, Identifiable, Codable {
 
     var moduleLabel: String {
         switch self {
-        case .welcome: return L10n.tr("Journivex'e Hoş Geldiniz", en: "Welcome to Journivex")
+        case .welcome: return L10n.tr("Logverna'ya Hoş Geldiniz", en: "Welcome to Logverna")
         case .dashboard: return L10n.tr("Genel Bakış", en: "Overview Dashboard")
         case .tradingJournal: return L10n.tr("İşlem Günlüğü", en: "Trading Journal")
         case .tradeEntry: return L10n.tr("İşlem Kaydı", en: "Trade Entry")
@@ -254,7 +254,7 @@ enum ProductTourStep: Int, CaseIterable, Identifiable, Codable {
     var title: String {
         switch self {
         case .welcome:
-            return L10n.tr("Journivex'e hoş geldiniz.", en: "Welcome to Journivex.")
+            return L10n.tr("Logverna'ya hoş geldiniz.", en: "Welcome to Logverna.")
         case .dashboard:
             return L10n.tr("Geçmiş performansınızı net biçimde görün.", en: "Understand your historical performance.")
         case .tradingJournal:
@@ -280,8 +280,8 @@ enum ProductTourStep: Int, CaseIterable, Identifiable, Codable {
         switch self {
         case .welcome:
             return L10n.tr(
-                "Journivex, macOS için tamamen yerel çalışan işlem günlüğü ve geçmiş performans analizi çalışma alanıdır. Bu tur izole demo verileriyle çalışır ve gerçek kayıtlarınıza dokunmaz.",
-                en: "Journivex is a local-first trading journal and historical performance analytics workstation for macOS. This tour runs on isolated demo records and never touches your personal journal."
+                "Logverna, macOS için tamamen yerel çalışan işlem günlüğü ve geçmiş performans analizi çalışma alanıdır. Bu tur izole demo verileriyle çalışır ve gerçek kayıtlarınıza dokunmaz.",
+                en: "Logverna is a local-first trading journal and historical performance analytics workstation for macOS. This tour runs on isolated demo records and never touches your personal journal."
             )
         case .dashboard:
             return L10n.tr(

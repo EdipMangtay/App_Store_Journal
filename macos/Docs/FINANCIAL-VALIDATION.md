@@ -1,6 +1,6 @@
-# Journivex 7.0.0 — Financial Calculation Audit & Validation Report
+# Logverna 7.0.0 — Financial Calculation Audit & Validation Report
 
-- **Product:** Journivex 7.0.0 (`700`) · **Date:** 2026-12-18
+- **Product:** Logverna 7.0.0 (`701`) · **Date:** 2026-12-18
 - **Status:** **PASS** — All reference dataset assertions, chronological tests, breakeven commission tests, weighted-average execution tests, cash-flow separation tests, and numerical edge-case tests passed (`78/78` native XCTests, `17/17` SwiftPM core tests).
 
 ---

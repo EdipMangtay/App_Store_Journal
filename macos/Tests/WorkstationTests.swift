@@ -406,7 +406,7 @@ final class WorkstationTests: XCTestCase {
         let store = try JournalStore(demo: true)
         store.preferences.animations = false
 
-        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("liquidityedge-ui-test-" + UUID().uuidString)
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-ui-test-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
         let emptyStore = try JournalStore(demo: false, storageURL: tempDir.appendingPathComponent("Empty.store"))
@@ -766,7 +766,7 @@ final class WorkstationTests: XCTestCase {
         let reviewDoc = try XCTUnwrap(PDFDocument(data: reviewData))
         XCTAssertGreaterThanOrEqual(reviewDoc.pageCount, 2, "Review report with notes and trades should render multi-page A4 PDF")
         let reviewText = (0..<reviewDoc.pageCount).compactMap { reviewDoc.page(at: $0)?.string }.joined(separator: "\n")
-        XCTAssertTrue(reviewText.contains("JOURNIVEX"))
+        XCTAssertTrue(reviewText.contains("LOGVERNA"))
         XCTAssertTrue(reviewText.contains("Aylık Performans"))
         XCTAssertTrue(reviewText.contains("NY AM Q3 manipülasyon"))
         XCTAssertFalse(reviewText.contains("WALK-FORWARD"))
@@ -780,7 +780,7 @@ final class WorkstationTests: XCTestCase {
             let doc = try XCTUnwrap(PDFDocument(data: data))
             XCTAssertGreaterThanOrEqual(doc.pageCount, 2)
             let page1Text = doc.page(at: 0)?.string ?? ""
-            XCTAssertTrue(page1Text.contains("JOURNIVEX"))
+            XCTAssertTrue(page1Text.contains("LOGVERNA"))
             XCTAssertFalse(page1Text.contains("AKTİF REJİM"))
         }
 
@@ -1132,7 +1132,7 @@ final class WorkstationTests: XCTestCase {
         let beInsights = JournalInsightsEngine.generate(trades: threeBEs, tradeReviews: [:], screenshotCountsByTrade: [:], currency: "USD", calendar: store.preferences.calendar)
         XCTAssertEqual(beInsights.sampleSize, 3)
 
-        // 3. Verify PDF report renders BE rate & Journivex scope notice cleanly
+        // 3. Verify PDF report renders BE rate & Logverna scope notice cleanly
         let pdfDoc = try PDFReportService.generateDocument(for: PDFReportService.ReportRequest(
             title: "BE Doğrulama Raporu",
             subtitle: "Test",
@@ -1146,7 +1146,7 @@ final class WorkstationTests: XCTestCase {
         ))
         let pdfText = (0..<pdfDoc.pageCount).compactMap { pdfDoc.page(at: $0)?.string }.joined(separator: "\n")
         XCTAssertTrue(pdfText.contains("KAZANMA & BE ORANI") || pdfText.contains("BE"))
-        XCTAssertTrue(pdfText.contains("JOURNIVEX"))
+        XCTAssertTrue(pdfText.contains("LOGVERNA"))
         XCTAssertEqual(AppAttribution.creditText, "Edip Mangtay tarafından geliştirilmiştir")
         XCTAssertTrue(pdfText.contains(AppAttribution.creditText) || pdfText.contains(AppAttribution.developerName))
 
@@ -1161,7 +1161,7 @@ final class WorkstationTests: XCTestCase {
         // 1. Verify bundled Info.plist Mac App Store requirements (when running inside app host)
         if let info = Bundle.main.infoDictionary,
            (info["CFBundleIdentifier"] as? String) == "com.liquidityedge.journal" {
-            XCTAssertEqual(info["CFBundleDisplayName"] as? String, "Journivex")
+            XCTAssertEqual(info["CFBundleDisplayName"] as? String, "Logverna")
             XCTAssertEqual(info["ITSAppUsesNonExemptEncryption"] as? Bool, false)
             XCTAssertEqual(info["LSApplicationCategoryType"] as? String, "public.app-category.finance")
             XCTAssertEqual(info["CFBundleDevelopmentRegion"] as? String, "tr")
@@ -1394,7 +1394,7 @@ final class WorkstationTests: XCTestCase {
         XCTAssertFalse(store.cachedRolling(window: 10).isEmpty)
         XCTAssertFalse(store.cachedGroups(by: .session).isEmpty)
 
-        // 3. Exercise live RootView LRU page-cache switching across all 12 Journivex primary pages
+        // 3. Exercise live RootView LRU page-cache switching across all 12 Logverna primary pages
         let root = RootView(startJournal: {}, openDemo: {})
             .environment(store)
             .environment(\.edgeAnimationsEnabled, false)
@@ -1505,10 +1505,10 @@ final class WorkstationTests: XCTestCase {
         _ = try hostView("TradeDetailView-Personalized", TradeDetailView(tradeID: newTrade.id, edit: { _ in }), store: reopened, width: 1000, height: 780)
     }
 
-    // MARK: - Journivex 7.0 Reliability, Retention, Bilingual & Deterministic Scale Tests
+    // MARK: - Logverna 7.0 Reliability, Retention, Bilingual & Deterministic Scale Tests
 
     @MainActor func testV7BackupRetentionPreservesManualAndPrunesAutomatic() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-v7-retention-" + UUID().uuidString)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-v7-retention-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -1538,7 +1538,7 @@ final class WorkstationTests: XCTestCase {
 
     @MainActor func testV7QuickEntryDuplicateMultiDeleteAndBilingualL10n() throws {
         defer { L10n.setLanguage(.turkish) }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-v7-quick-" + UUID().uuidString)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-v7-quick-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -1606,7 +1606,7 @@ final class WorkstationTests: XCTestCase {
             XCTAssertEqual(strategies.count, 2)
             XCTAssertEqual(insights.sampleSize, count)
             XCTAssertEqual(process.totalTrades, count)
-            print(String(format: "[JOURNIVEX-BENCHMARK n=%d] Analytics+Curve: %.2f ms | Search: %.2f ms | EquityLab+StrategyCompare: %.2f ms | Insights+Process: %.2f ms",
+            print(String(format: "[LOGVERNA-BENCHMARK n=%d] Analytics+Curve: %.2f ms | Search: %.2f ms | EquityLab+StrategyCompare: %.2f ms | Insights+Process: %.2f ms",
                          count, analyticsMs, searchMs, historicalMs, insightsMs))
         }
     }

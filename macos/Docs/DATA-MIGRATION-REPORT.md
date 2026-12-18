@@ -1,13 +1,13 @@
-# Journivex 7.0.0 — Data Preservation & Migration Report
+# Logverna 7.0.0 — Data Preservation & Migration Report
 
-- **Product:** Journivex 7.0.0 (`700`) · **Preserved Bundle ID:** `com.liquidityedge.journal`
+- **Product:** Logverna 7.0.0 (`701`) · **Preserved Bundle ID:** `com.liquidityedge.journal`
 - **Date:** 2026-12-18 · **Status:** **PASS** (Verified on isolated synthetic V1/V2 SwiftData stores and legacy JSON/CSV backups; real user journal untouched).
 
 ---
 
 ## 1. Preserved Identity & Storage Continuity
 
-To guarantee zero data loss when existing Liquidity Edge users upgrade to Journivex 7.0.0 via the Mac App Store:
+To guarantee zero data loss when upgrading from earlier builds to Logverna 7.0.0 (Build 701):
 
 | Persistence Identifier | Value Preserved | Reason |
 |---|---|---|
@@ -30,7 +30,7 @@ All migration tests ran against isolated temporary SwiftData stores and syntheti
    - Verified v1 JSON archives (without `workspace` payload) restore cleanly while preserving existing workspace metadata; v2 JSON archives restore all trades, screenshots, playbooks, accounts, reviews, cash flows, day notes, planning templates, process rules, reflections, and preferences.
    - Verified malformed/truncated JSON and duplicate trade IDs are rejected atomically before overwriting existing data.
 3. **Legacy `TradeRecord` & `WorkspaceState` JSON Decoding (`WorkstationTests.testQTNarrativeDefaultsAndLegacyTradeRecordDecoding`):**
-   - Verified older `TradeRecord` JSON missing newer keys (`narrative`, `biasRelation`, `newsDriver`, `qt.profile`, `supplyDemand`, `elliott`, `indicator`, `customStrategy`) and older `WorkspaceState` JSON missing Journivex 7.0 collections (`planTemplates`, `reflections`, `accountCashFlows`, `dayNotes`, `processRules`, `tradeReviews`, `playbookMeta`, `favoritePages`) decode losslessly via `decodeIfPresent ?? default`.
+   - Verified older `TradeRecord` JSON missing newer keys (`narrative`, `biasRelation`, `newsDriver`, `qt.profile`, `supplyDemand`, `elliott`, `indicator`, `customStrategy`) and older `WorkspaceState` JSON missing Logverna 7.0 collections (`planTemplates`, `reflections`, `accountCashFlows`, `dayNotes`, `processRules`, `tradeReviews`, `playbookMeta`, `favoritePages`) decode losslessly via `decodeIfPresent ?? default`.
 4. **CSV Round-Trip & Formula Safety (`AnalyticsTests.testCSVQuotedMultilineAndCompleteRoundTrip`, `testCSVProtectsSpreadsheetCellsAndPreservesPreciseRecord`):**
    - Verified quoted multiline notes, microsecond timestamps, explicit `isBreakeven` flags, and spreadsheet formula neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`) round-trip losslessly.
 5. **Backup Retention & Manual Backup Preservation (`ReleaseCertificationTests.testPersistenceBackupRestoreRetentionAndAccountIsolation`):**

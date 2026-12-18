@@ -3,13 +3,13 @@ import CoreGraphics
 import Darwin
 
 /// Direct macOS `.app` bundle launch verifier for Mac App Store builds and local verification.
-/// - `--demo <AppPath>`: launches the sandboxed `Journivex.app` directly with isolated in-memory synthetic
+/// - `--demo <AppPath>`: launches the sandboxed `Logverna.app` directly with isolated in-memory synthetic
 ///   demo data (`JOURNAL_LAUNCH_DEMO=1`), verifying normal-layer main window (`>= 1024x680`) and launch
 ///   stability without touching any real user journal container.
 /// - `<AppPath>`: launches a local non-sandboxed build with an isolated temporary `JOURNAL_TEST_DATA_DIR`
 ///   and verifies both normal-layer window creation and fresh `Journal.store` persistence.
 @main struct VerifyApplicationBundle {
-    /// Minimum main-window dimensions matching `LiquidityEdgeApp.swift` (`.frame(minWidth: 1024, minHeight: 680)`).
+    /// Minimum main-window dimensions matching `LogvernaApp.swift` (`.frame(minWidth: 1024, minHeight: 680)`).
     static let minimumMainWindowWidth: Double = 1024
     static let minimumMainWindowHeight: Double = 680
 
@@ -25,11 +25,11 @@ import Darwin
             } else if appPath == nil {
                 appPath = arg
             } else {
-                throw NSError(domain: "LaunchVerification", code: 1, userInfo: [NSLocalizedDescriptionKey: "Usage: verify-installed [--demo] /path/to/Journivex.app"])
+                throw NSError(domain: "LaunchVerification", code: 1, userInfo: [NSLocalizedDescriptionKey: "Usage: verify-installed [--demo] /path/to/Logverna.app"])
             }
         }
         guard let appPath else {
-            throw NSError(domain: "LaunchVerification", code: 1, userInfo: [NSLocalizedDescriptionKey: "Usage: verify-installed [--demo] /path/to/Journivex.app"])
+            throw NSError(domain: "LaunchVerification", code: 1, userInfo: [NSLocalizedDescriptionKey: "Usage: verify-installed [--demo] /path/to/Logverna.app"])
         }
 
         let url = URL(fileURLWithPath: appPath).standardizedFileURL
@@ -41,7 +41,7 @@ import Darwin
         configuration.createsNewApplicationInstance = true
         configuration.activates = true
 
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-launch-test-\(UUID().uuidString)", isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-launch-test-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         var env = ProcessInfo.processInfo.environment

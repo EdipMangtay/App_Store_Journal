@@ -225,7 +225,7 @@ struct FilterBar: View {
     }
 }
 
-/// Journivex 7.0 — Native Desktop Trading Journal Table + Toggleable Right-Side Inspector + Screenshot Gallery + Missed Trades.
+/// Logverna 7.0 — Native Desktop Trading Journal Table + Toggleable Right-Side Inspector + Screenshot Gallery + Missed Trades.
 struct TradesView: View {
     enum ViewMode: String, CaseIterable, Identifiable {
         case table = "Trades"
@@ -872,7 +872,7 @@ struct TradesView: View {
             let csv = try CSVCodec.export(selected)
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.commaSeparatedText]
-            panel.nameFieldStringValue = "Journivex-Selected-\(selected.count).csv"
+            panel.nameFieldStringValue = "Logverna-Selected-\(selected.count).csv"
             guard panel.runModal() == .OK, let url = panel.url else { return }
             try SandboxFileAccess.withScopedAccess(to: url) {
                 try Data(csv.utf8).write(to: url, options: .atomic)

@@ -10,15 +10,15 @@
 
 | Version | Supported |
 |---|---|
-| Journivex 7.0.x (macOS, Mac App Store) | Yes |
+| Logverna 7.0.x (macOS, Mac App Store) | Yes |
 | Legacy builds prior to 7.0.0 | No (not maintained in this repository) |
 
 ### Reporting a Vulnerability
 
-Please report suspected security vulnerabilities **privately** by email to **[tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com)** with the subject `Journivex Security Report`. **Do not** disclose security vulnerabilities in public GitHub Issues.
+Please report suspected security vulnerabilities **privately** by email to **[tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com)** with the subject `Logverna Security Report`. **Do not** disclose security vulnerabilities in public GitHub Issues.
 
 Please include:
-- Affected Journivex version and build (e.g., `7.0.0 (700)`) and macOS version.
+- Affected Logverna version and build (e.g., `7.0.0 (701)`) and macOS version.
 - Description of the issue and minimal reproduction steps using **synthetic data only**.
 - Do **not** attach real journal databases, private backups, or real financial records.
 
@@ -47,15 +47,15 @@ This public repository contains **no** Apple signing certificates, private keys,
 
 | Sürüm | Destek |
 |---|---|
-| Journivex 7.0.x (macOS, Mac App Store) | Evet |
+| Logverna 7.0.x (macOS, Mac App Store) | Evet |
 | 7.0.0 öncesi eski sürümler | Hayır (bu depoda bakımı yapılmaz) |
 
 ### Güvenlik Açığı Bildirimi
 
-Olası güvenlik açıklarını herkese açık GitHub Issues yerine **`Journivex Security Report`** konusuyla **[tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com)** adresine **gizli olarak** e-postayla bildirin.
+Olası güvenlik açıklarını herkese açık GitHub Issues yerine **`Logverna Security Report`** konusuyla **[tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com)** adresine **gizli olarak** e-postayla bildirin.
 
 Lütfen şunları ekleyin:
-- Etkilenen Journivex sürümü/yapı numarası (örn. `7.0.0 (700)`) ve macOS sürümü.
+- Etkilenen Logverna sürümü/yapı numarası (örn. `7.0.0 (701)`) ve macOS sürümü.
 - Yalnızca **sentetik veri** kullanılarak hazırlanmış kısa yeniden oluşturma adımları.
 - Gerçek günlük veritabanı, özel yedek veya gerçek finansal kayıt **eklemeyin**.
 

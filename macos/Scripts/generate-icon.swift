@@ -1,7 +1,7 @@
 import AppKit
 import CoreGraphics
 
-/// Journivex 7.0 — Minimalist Native macOS App Icon Generator.
+/// Logverna 7.0 — Minimalist Native macOS App Icon Generator.
 /// Precision graphite squircle with architectural journal columns and a crisp ascending historical curve.
 /// Outputs the exact 10 PNG assets required by `AppIcon.appiconset/Contents.json`.
 let outDir = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -131,7 +131,7 @@ func renderIcon(size: Int) -> Data {
     ctx.addLine(to: pts[2])
     ctx.strokePath()
 
-    // Breakout leg in understated Journivex emerald (#49B68A)
+    // Breakout leg in understated Logverna emerald (#49B68A)
     ctx.setStrokeColor(hexColor(0x49B68A, alpha: 1.0))
     ctx.beginPath()
     ctx.move(to: pts[2])
@@ -155,4 +155,4 @@ try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories:
 for spec in assetSpecs {
     try renderIcon(size: spec.pixels).write(to: outDir.appendingPathComponent(spec.filename))
 }
-print("Generated \(assetSpecs.count) Journivex 7.0 AppIcon assets in \(outDir.path)")
+print("Generated \(assetSpecs.count) Logverna 7.0 AppIcon assets in \(outDir.path)")

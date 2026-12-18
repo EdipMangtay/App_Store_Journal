@@ -1,8 +1,8 @@
-# Journivex 7.0.0 — Quality Assurance Index
+# Logverna 7.0.0 — Quality Assurance Index
 
 Raw `.xcresult` bundles, sanitizer logs, and local Release `.xcarchive` artifacts are intentionally excluded from this public repository (see root `.gitignore`).
 
-Consolidated, sanitized engineering verification reports for the finalized **Journivex 7.0.0 (`700`)** source revision are maintained in [`../Docs/`](../Docs/):
+Consolidated, sanitized engineering verification reports for the finalized **Logverna 7.0.0 (`701`)** source revision are maintained in [`../Docs/`](../Docs/):
 
 - [FINAL-RELEASE-REPORT.md](../Docs/FINAL-RELEASE-REPORT.md) — Release gates, full test/sanitizer matrix, and remaining manual App Store Connect steps
 - [FINAL-POLICY-AUDIT.md](../Docs/FINAL-POLICY-AUDIT.md) — AI/ML & advisory removal audit, scope notices, and trademark review

@@ -122,7 +122,7 @@ struct PlanningView: View {
             // Read-only Account Rules Reference Banner (User-Configured Values Only)
             Panel(
                 title: L10n.tr("Kayıtlı Hesap Kuralları (Referans)", en: "Configured Account Limits (Reference Only)"),
-                subtitle: L10n.tr("Hesap ayarlarınızda sizin tanımladığınız kurallar — uygulama otomatik risk veya yön önermez.", en: "User-defined rules from your account settings — Journivex never suggests risk percentages, instruments, or direction.")
+                subtitle: L10n.tr("Hesap ayarlarınızda sizin tanımladığınız kurallar — uygulama otomatik risk veya yön önermez.", en: "User-defined rules from your account settings — Logverna never suggests risk percentages, instruments, or direction.")
             ) {
                 HStack(spacing: 20) {
                     refChip(L10n.tr("Hesap", en: "Account"), acct.displayName)
@@ -351,7 +351,7 @@ struct PlanningView: View {
         return VStack(alignment: .leading, spacing: 18) {
             Panel(
                 title: L10n.tr("Yeni Yansıma Kaydı", en: "New Personal Reflection Entry"),
-                subtitle: L10n.tr("Kendi gözlemlerinizi kaydedin. Uygulama psikolojik tanı koymaz veya otomatik psikolojik tavsiye üretmez.", en: "Record your own observations. Journivex does not diagnose psychological conditions or generate automated psychological advice.")
+                subtitle: L10n.tr("Kendi gözlemlerinizi kaydedin. Uygulama psikolojik tanı koymaz veya otomatik psikolojik tavsiye üretmez.", en: "Record your own observations. Logverna does not diagnose psychological conditions or generate automated psychological advice.")
             ) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 16) {

@@ -1,6 +1,6 @@
-# Journivex 7.0.0 — Final Policy, AI Removal & Trademark Audit
+# Logverna 7.0.0 — Final Policy, AI Removal & Trademark Audit
 
-- **Product:** Journivex (`Journivex: Trading Journal`) · Version `7.0.0` (`700`) · Bundle ID `com.liquidityedge.journal`
+- **Product:** Logverna · Version `7.0.0` (`701`) · Bundle ID `com.liquidityedge.journal`
 - **Audit Date:** 2026-12-18
 
 ---
@@ -27,8 +27,14 @@ A fresh static source scan, dependency inspection, UI review, PDF output audit, 
 - Ordinary user-entered journal fields (`stopLoss`, `takeProfit`, `positionSize`, `riskDollars`, `direction`) remain factual user records; the app never calculates or suggests values for upcoming trades.
 - Historical descriptive statistics (win rate, Wilson 95% confidence interval for historical binomial proportion, profit factor, payoff ratio, realized drawdown, historical R-multiple distribution, user-defined account limit comparisons) describe recorded past data only and carry consistent bilingual non-advisory scope notices.
 
-### 1.4 Passive Legacy Migration Identifiers Retained
-- Bundle ID `com.liquidityedge.journal`, Swift module `LiquidityEdge`, local subfolder `Application Support/LiquidityEdge/Journal.store`, legacy `UserDefaults` onboarding flags (`liquidityedge.onboarding.welcomeSeen`, `liquidityedge.tour.*`, `journal.started`), and `JournalPage.fromPersistedRaw(_:)` page-name fallback mapping are retained exclusively for seamless existing-user migration and have zero influence on analytics or recommendations.
+### 1.4 Passive Legacy Technical Identifiers Retained (Data & Container Continuity)
+| Retained Identifier | Exact Value | Technical Justification |
+|---|---|---|
+| Registered Bundle ID | `com.liquidityedge.journal` (tests: `.tests`) | Registered App Store Connect app record and macOS App Sandbox container (`~/Library/Containers/com.liquidityedge.journal`). Must not change. |
+| App Swift Module Name | `PRODUCT_MODULE_NAME = LiquidityEdge` | Preserves SwiftData `@Model` entity class prefixes (`LiquidityEdge.Trade`, `Setup`, `Instrument`, `CustomRule`, `Review`, `TradeScreenshot`, `WorkspaceDocument`) so existing SQLite stores decode without migration failure. |
+| Local Store & Backup Subfolder | `Application Support/LiquidityEdge/Journal.store` & `Journal-Backups/` | Opens existing local journal databases and snapshots without creating a second database. |
+| Onboarding & Tour `UserDefaults` Keys | `journal.started`, `liquidityedge.onboarding.welcomeSeen`, `liquidityedge.tour.*` | Preserves onboarding/tour completion state so existing users are not forced back into first-launch onboarding after rebranding. |
+| Passive Migration Aliases | `JournalPage.fromPersistedRaw(_:)`, `JournalApplicationDelegate.isMainAppWindow(_:)`, `WorkspaceState` `decodeIfPresent` | Safely migrates persisted route names, macOS window-restoration state, and older JSON backups without affecting analytics or user-facing branding. |
 
 ---
 
@@ -36,26 +42,29 @@ A fresh static source scan, dependency inspection, UI review, PDF output audit, 
 
 Verified identical bilingual scope notices across Settings → About, Historical Equity & Drawdown Lab, Performance Explorer, Journal Insights, Strategy Studio, Accounts & Records, all 7 PDF report footers, README, PRIVACY, SUPPORT, and App Store metadata:
 
-- **English:** *"Journivex is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance."*
-- **Turkish:** *"Journivex, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez."*
+- **English:** *"Logverna is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance."*
+- **Turkish:** *"Logverna, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez."*
 
 ---
 
-## 3. Preliminary Brand & Trademark Review (`Journivex`)
+## 3. Preliminary Brand & Trademark Review (`Logverna`)
 
 > [!IMPORTANT]
-> A preliminary public web/registry search is **not** a legal trademark clearance opinion. Formal clearance requires qualified trademark counsel. The product was **not** renamed without developer authorization.
+> A preliminary public search is **not** worldwide or national legal trademark clearance. Formal legal clearance across official trademark registers requires qualified trademark counsel.
 
-- **Sources Searched (2026-12-18):** Publicly indexed records via web search covering Apple App Store, Google Play, GitHub, USPTO, EUIPO / TMview, WIPO, and TÜRKPATENT references.
-- **Exact Name Matches (`"Journivex"`):** No exact published app or trademark registration was surfaced in publicly indexed results.
-- **Potentially Confusingly Similar Existing Names Identified (UNRESOLVED RISK):**
-  1. **`Journnex` (`journnex.com`) — HIGH RELEVANCE:** An existing **trading journal and analytics software platform** operating in the exact same product niche (tracking trades, psychology notes, and execution performance). Visually and phonetically close to `Journivex`.
-  2. **`Journyx®` (`Journyx, Inc.`) — HIGH RELEVANCE:** Actively registered software trademark with multiple Apple App Store apps (`Journyx Mobile`, `Journyx CX Mobile`, `Journyx - CAS`) in software Class 9 / Class 42.
-  3. **`Journiv`:** Existing privacy-first journaling software (self-hosted/mobile journaling).
-  4. **`Journex`:** Existing apps on Apple App Store and Google Play (tracking/productivity utilities).
-  5. **`JOURNAVX®` (Vertex Pharmaceuticals):** Registered pharmaceutical trademark (FDA-approved suzetrigine); distinct goods class (Class 5), but phonetically very close.
-- **Search Limitations:** Web indexing does not replace direct official database clearance searches (pending applications, Madrid Protocol designations, common-law unregistered marks, phonetic/figurative similarity scoring across Nice Classes 9, 36, and 42).
-- **Required Developer Action:** Review the **`Journnex`** and **`Journyx®`** overlap with trademark counsel before final public brand commitment or App Store launch.
+- **Search Date:** 2026-12-18
+- **Sources Searched:**
+  1. **Apple App Store (live iTunes Search API across macOS & iOS software):** Queries `"Logverna"` and `"Logvera"`.
+  2. **GitHub Public Repository Index (`gh search repos`):** Queries `Logverna` and `Logvera`.
+  3. **General Public Web Search (covering indexed web, software, and public USPTO/EUIPO/WIPO/TÜRKPATENT references):** Queries `"Logverna"`, `"Logverna" app OR software OR trademark OR trading`, and `"Logvera" OR "Logvern" OR "Logverna" software OR finance OR trading OR journal`.
+- **Exact Name Matches (`"Logverna"`):**
+  - Apple App Store: **0** software/app matches (only unrelated audio tracks: `Loverna`, `Lover N.A`).
+  - GitHub Repositories: **0** repositories.
+  - General Web / Publicly Indexed Trademark References: **0** exact matches found.
+- **Similar / Phonetically Close Names Noted (Transparent Disclosure):**
+  - **`Logvera` (missing the `n`):** 7 small personal/hobby GitHub repositories (e.g., ICT/logging/sentiment tools; none are trading journals or App Store apps).
+  - **`Loverna` / `Loevera`:** Unrelated music tracks on iTunes.
+- **Search Limitations:** Public API and web indexing do **not** replace direct official database clearance searches in live USPTO TSDR, EUIPO/TMview, WIPO Global Brand Database, and TÜRKPATENT registers (including pending applications, Nice Classes 9, 36, and 42, phonetic/figurative similarity scoring, and unregistered common-law marks). Formal trademark clearance remains a separate legal step for the developer.
 
 ---
 

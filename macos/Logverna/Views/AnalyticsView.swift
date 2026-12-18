@@ -309,15 +309,15 @@ struct AnalyticsView: View {
         switch mode {
         case .setups:
             title = L10n.tr("Strateji Karşılaştırma Raporu", en: "Strategy Comparison Report")
-            prefix = "Journivex-Strategies"
+            prefix = "Logverna-Strategies"
             template = .strategyComparison
         case .statistics:
             title = L10n.tr("Tarihsel İstatistik Raporu", en: "Historical Statistics Report")
-            prefix = "Journivex-Statistics"
+            prefix = "Logverna-Statistics"
             template = .monthlyPerformance
         case .analytics:
             title = L10n.tr("Tarihsel Performans Analiz Raporu", en: "Historical Performance Analytics Report")
-            prefix = "Journivex-Analytics"
+            prefix = "Logverna-Analytics"
             template = .monthlyPerformance
         }
 

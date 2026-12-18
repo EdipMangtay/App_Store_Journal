@@ -1,13 +1,13 @@
 // swift-tools-version: 5.9
 import PackageDescription
 let package = Package(
-    name: "LiquidityEdgeCore",
+    name: "LogvernaCore",
     platforms: [.macOS(.v14)],
-    products: [.library(name: "LiquidityEdgeCore", targets: ["LiquidityEdgeCore"])],
+    products: [.library(name: "LogvernaCore", targets: ["LogvernaCore"])],
     targets: [
         .target(
-            name: "LiquidityEdgeCore",
-            path: "LiquidityEdge",
+            name: "LogvernaCore",
+            path: "Logverna",
             exclude: [
                 "Views",
                 "ViewModels",
@@ -16,7 +16,7 @@ let package = Package(
                 "Charts",
                 "Extensions",
                 "Resources",
-                "LiquidityEdgeApp.swift",
+                "LogvernaApp.swift",
                 "Models/PersistenceModels.swift",
                 "Models/JournalSchema.swift",
                 "Models/WorkspaceState.swift",
@@ -38,8 +38,8 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "LiquidityEdgeCoreTests",
-            dependencies: ["LiquidityEdgeCore"],
+            name: "LogvernaCoreTests",
+            dependencies: ["LogvernaCore"],
             path: "Tests",
             exclude: [
                 "PersistenceTests.swift",

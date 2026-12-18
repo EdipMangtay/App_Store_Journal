@@ -131,6 +131,9 @@ import AppKit
         let className = NSStringFromClass(type(of: window))
         guard !className.contains("Glass"), !className.contains("Popover") else { return false }
         return window.identifier?.rawValue == "main"
+            || window.title == "Logverna"
+            || window.title == "LOGVERNA"
+            // Passive macOS window-state restoration aliases for pre-rebrand windows
             || window.title == "Journivex"
             || window.title == "JOURNIVEX"
             || window.title == "Liquidity Edge"
@@ -183,7 +186,7 @@ private struct MainWindowReopenBridge: View {
     }
 }
 
-@main struct LiquidityEdgeApp: App {
+@main struct LogvernaApp: App {
     @NSApplicationDelegateAdaptor(JournalApplicationDelegate.self) private var applicationDelegate
     @State private var runtime = AppRuntime()
 
@@ -196,7 +199,7 @@ private struct MainWindowReopenBridge: View {
     }
 
     var body: some Scene {
-        Window("Journivex", id: "main") {
+        Window("Logverna", id: "main") {
             Group {
                 if let store = runtime.store {
                     RootView(
@@ -269,7 +272,7 @@ private struct MainWindowReopenBridge: View {
         .windowToolbarStyle(.unified(showsTitle: true))
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button(L10n.tr("Journivex Hakkında", en: "About Journivex")) {
+                Button(L10n.tr("Logverna Hakkında", en: "About Logverna")) {
                     let style = NSMutableParagraphStyle()
                     style.alignment = .center
                     style.lineSpacing = 3

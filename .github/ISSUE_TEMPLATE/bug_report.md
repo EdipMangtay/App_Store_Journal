@@ -1,6 +1,6 @@
 ---
 name: Bug Report / Hata Bildirimi
-about: Report a reproducible technical issue in Journivex for macOS
+about: Report a reproducible technical issue in Logverna for macOS
 title: "[Bug] "
 labels: bug
 ---
@@ -13,7 +13,7 @@ Use the built-in Demo Workspace (Help -> Open Demo Workspace) for screenshots.
 For private inquiries email tradingmangtay@gmail.com.
 -->
 
-**Journivex version and build** (Settings → About, e.g. `7.0.0 (700)`):
+**Logverna version and build** (Settings → About, e.g. `7.0.0 (701)`):
 
 **macOS version and Mac architecture** (Apple Silicon or Intel):
 

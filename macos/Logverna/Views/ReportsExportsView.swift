@@ -147,7 +147,7 @@ struct ReportsExportsView: View {
                 // Data Portability: JSON & CSV
                 Panel(
                     title: L10n.tr("JSON Yedekleme ve CSV Veri Aktarımı", en: "JSON Backup & CSV Data Portability"),
-                    subtitle: L10n.tr("Mevcut Liquidity Edge JSON/CSV yedekleriyle tam uyumludur.", en: "Fully compatible with existing Liquidity Edge JSON and CSV backups.")
+                    subtitle: L10n.tr("Tam veri taşınabilirliği için JSON ve CSV yedekleriyle uyumludur; önceki sürüm yedekleri otomatik içe aktarılır.", en: "Full data portability with JSON and CSV backups; previous-version backups import automatically.")
                 ) {
                     HStack(spacing: 12) {
                         Button { exportArchive(csv: false) } label: {
@@ -218,7 +218,7 @@ struct ReportsExportsView: View {
             tradeReviews: store.workspace.tradeReviews,
             embeddedScreenshots: embeddedShots
         )
-        let fileName = PDFReportService.sanitizedFileName(prefix: "Journivex-\(selectedTemplate.fileSlug)", period: selectedTemplate.fileSlug, date: referenceDate)
+        let fileName = PDFReportService.sanitizedFileName(prefix: "Logverna-\(selectedTemplate.fileSlug)", period: selectedTemplate.fileSlug, date: referenceDate)
         switch PDFReportService.exportWithSavePanel(request: request, suggestedFileName: fileName) {
         case .success(let url):
             lastExportURL = url
@@ -235,7 +235,7 @@ struct ReportsExportsView: View {
             let data = csv ? Data(try CSVCodec.export(store.trades).utf8) : try BackupService.encode(BackupService.archive(store))
             let panel = NSSavePanel()
             panel.allowedContentTypes = csv ? [.commaSeparatedText] : [.json]
-            panel.nameFieldStringValue = "Journivex-\(Date().formatted(.iso8601.year().month().day().dateSeparator(.dash)))\(csv ? ".csv" : ".json")"
+            panel.nameFieldStringValue = "Logverna-\(Date().formatted(.iso8601.year().month().day().dateSeparator(.dash)))\(csv ? ".csv" : ".json")"
             guard panel.runModal() == .OK, let url = panel.url else { return }
             try SandboxFileAccess.withScopedAccess(to: url) {
                 try data.write(to: url, options: .atomic)

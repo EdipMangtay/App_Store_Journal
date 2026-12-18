@@ -47,18 +47,22 @@ jobs:
           set -euo pipefail
           # 1. Confirm deleted AI/predictive files remain absent
           for f in Utilities/EdgeMLEngine.swift Utilities/StrategyIntelligenceEngine.swift Views/ResearchLabView.swift Views/QuantView.swift; do
-            if [[ -e "LiquidityEdge/$f" ]]; then echo "Forbidden AI/predictive file present: $f"; exit 1; fi
+            if [[ -e "Logverna/$f" ]]; then echo "Forbidden AI/predictive file present: $f"; exit 1; fi
           done
           # 2. Confirm zero forbidden AI/ML/network symbols in active app sources
-          if grep -rnE "EdgeMLEngine|StrategyIntelligenceEngine|ResearchLabView|QuantView|import (CoreML|CreateML|NaturalLanguage)|MLModel|URLSession|NWConnection" LiquidityEdge; then
+          if grep -rnE "EdgeMLEngine|StrategyIntelligenceEngine|ResearchLabView|QuantView|import (CoreML|CreateML|NaturalLanguage)|MLModel|URLSession|NWConnection" Logverna; then
             echo "Forbidden AI/ML/network symbol detected in app sources"; exit 1
           fi
+          # 2b. Confirm zero obsolete Journivex user-facing references remain in active app sources (excluding LogvernaApp.swift legacy window-title fallback)
+          if grep -rni "journivex" Logverna --exclude="LogvernaApp.swift"; then
+            echo "Obsolete Journivex brand reference detected in active app sources"; exit 1
+          fi
           # 3. Validate Info.plist, PrivacyInfo.xcprivacy, and App Sandbox entitlements
-          plutil -lint LiquidityEdge/Resources/Info.plist LiquidityEdge/Resources/PrivacyInfo.xcprivacy LiquidityEdge/Resources/LiquidityEdge.entitlements
-          test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyTracking' LiquidityEdge/Resources/PrivacyInfo.xcprivacy)" = "false"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' LiquidityEdge/Resources/LiquidityEdge.entitlements)" = "true"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.files.user-selected.read-write' LiquidityEdge/Resources/LiquidityEdge.entitlements)" = "true"
-          if grep -q "com.apple.security.network" LiquidityEdge/Resources/LiquidityEdge.entitlements; then
+          plutil -lint Logverna/Resources/Info.plist Logverna/Resources/PrivacyInfo.xcprivacy Logverna/Resources/Logverna.entitlements
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyTracking' Logverna/Resources/PrivacyInfo.xcprivacy)" = "false"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' Logverna/Resources/Logverna.entitlements)" = "true"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.files.user-selected.read-write' Logverna/Resources/Logverna.entitlements)" = "true"
+          if grep -q "com.apple.security.network" Logverna/Resources/Logverna.entitlements; then
             echo "Unexpected network entitlement detected"; exit 1
           fi
           # 4. Scan tracked repository files for accidental private keys or GitHub tokens
@@ -116,6 +120,7 @@ jobs:
           # 2. Verify EN and TR App Store metadata character & UTF-8 byte limits
           meta = pathlib.Path("Docs/APP-STORE-METADATA-AND-REVIEW-NOTES.md").read_text(encoding="utf-8")
           for required in [
+              "Logverna",
               "com.liquidityedge.journal",
               "7.0.0",
               "https://github.com/EdipMangtay/App_Store_Journal/blob/main/PRIVACY.md",
@@ -152,6 +157,9 @@ jobs:
               assert len(kw.encode("utf-8")) <= 100, f"[{lang}] Keywords > 100 UTF-8 bytes: {len(kw.encode('utf-8'))}"
               assert len(desc) <= 4000, f"[{lang}] Description > 4000 chars: {len(desc)}"
               assert len(notes) <= 4000, f"[{lang}] Release Notes > 4000 chars: {len(notes)}"
+              for field_name, val in [("App Name", name), ("Subtitle", sub), ("Promo", promo), ("Keywords", kw), ("Description", desc), ("Release Notes", notes)]:
+                  assert "journivex" not in val.lower(), f"[{lang}] Obsolete brand 'Journivex' found in {field_name}"
+                  assert "liquidity edge" not in val.lower(), f"[{lang}] Obsolete brand 'Liquidity Edge' found in {field_name}"
               print(f"Metadata OK [{lang}]: name={len(name)}c, sub={len(sub)}c, promo={len(promo)}c, kw={len(kw)}c/{len(kw.encode('utf-8'))}B, desc={len(desc)}c, notes={len(notes)}c")
 
           print("PASS: All 20 opaque RGB screenshots, manifest SHA-256 checksums, and EN/TR metadata limits validated!")
@@ -163,8 +171,8 @@ jobs:
       - name: Clean Debug compilation
         run: |
           xcodebuild clean build \
-            -project LiquidityEdge.xcodeproj \
-            -scheme LiquidityEdge \
+            -project Logverna.xcodeproj \
+            -scheme Logverna \
             -configuration Debug \
             -derivedDataPath build/debug-ci \
             CODE_SIGN_IDENTITY="-" \
@@ -173,23 +181,23 @@ jobs:
       - name: Clean Universal Release compilation (arm64 + x86_64)
         run: |
           xcodebuild clean build \
-            -project LiquidityEdge.xcodeproj \
-            -scheme LiquidityEdge \
+            -project Logverna.xcodeproj \
+            -scheme Logverna \
             -configuration Release \
             -derivedDataPath build/release-ci \
             ARCHS='arm64 x86_64' \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_ALLOWED=NO
-          archs="$(lipo -archs build/release-ci/Build/Products/Release/Journivex.app/Contents/MacOS/Journivex)"
+          archs="$(lipo -archs build/release-ci/Build/Products/Release/Logverna.app/Contents/MacOS/Logverna)"
           echo "Verified Universal Release architectures: $archs"
           [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
 
       - name: Xcode Static Analyzer
         run: |
           xcodebuild analyze \
-            -project LiquidityEdge.xcodeproj \
-            -scheme LiquidityEdge \
+            -project Logverna.xcodeproj \
+            -scheme Logverna \
             -configuration Debug \
             -derivedDataPath build/analyze-ci \
             CODE_SIGN_IDENTITY="-" \
@@ -198,8 +206,8 @@ jobs:
       - name: Native XCTest suite (financial, chronology, migration, backup, tour, localization, policy)
         run: |
           xcodebuild test \
-            -project LiquidityEdge.xcodeproj \
-            -scheme LiquidityEdge \
+            -project Logverna.xcodeproj \
+            -scheme Logverna \
             -configuration Debug \
             -destination 'platform=macOS' \
             -derivedDataPath build/testing-ci \
@@ -215,4 +223,4 @@ jobs:
           set -euo pipefail
           swiftc -parse-as-library Scripts/verify-installed.swift -o build/verify-installed
           VERSION="$(tr -d '[:space:]' < VERSION)"
-          build/verify-installed --demo "build/appstore/Journivex-$VERSION.xcarchive/Products/Applications/Journivex.app"
+          build/verify-installed --demo "build/appstore/Logverna-$VERSION.xcarchive/Products/Applications/Logverna.app"

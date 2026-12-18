@@ -1,16 +1,16 @@
 # Changelog
 
-All notable changes to **Journivex** (macOS) are documented here.
+All notable changes to **Logverna** (macOS) are documented here.
 
-## [7.0.0] (Build 700) — Mac App Store Production Candidate (2026-12-18)
+## [7.0.0] (Build 701) — Final Mac App Store Release Candidate (2026-12-18)
 
-First release under the **Journivex** identity (`Journivex: Trading Journal`), prepared exclusively for Mac App Store distribution. *Not yet published on the Mac App Store.*
+First public Mac App Store submission candidate under the final **Logverna** product identity (`Logverna`, EN subtitle `Trading Journal & Analytics`, TR subtitle `İşlem Günlüğü ve Analiz`, slogan *"Track. Review. Improve."*). *Build 700 passed Apple pre-submission validation under a prior working title and was never published or submitted for review; Build 701 applies final Logverna branding.*
 
-### Brand & Distribution Focus
-- Rebranded user-facing identity to **Journivex** (`Journivex: Trading Journal`, subtitle `Trading Journal & Analytics`, tagline *"Understand your performance. Refine your process."*).
-- Preserved registered Bundle Identifier (`com.liquidityedge.journal`), SwiftData schema (`JournalSchemaV1` → `JournalSchemaV2`), local storage container path, and JSON/CSV backup compatibility so existing journals upgrade seamlessly without data loss.
+### Brand, Project & Distribution Finalization
+- Completed full product rebranding to **Logverna**: `Logverna.app`, `Logverna.xcodeproj`, `Logverna.xcscheme`, `macos/Logverna/`, `LogvernaApp.swift`, `Logverna.entitlements`, `LogvernaCore` SwiftPM package, PDF reports, export filenames, notifications, localization, documentation, and regenerated 20 opaque RGB `2880 × 1800` App Store screenshots (`10 en-US + 10 tr`).
+- Preserved registered Bundle Identifier (`com.liquidityedge.journal`), Swift module name (`LiquidityEdge` for SwiftData entity compatibility), SwiftData schema (`JournalSchemaV1` → `JournalSchemaV2`), local storage container path, legacy `UserDefaults` keys, and JSON/CSV backup compatibility so existing local journals upgrade seamlessly without data loss.
 - Standardized distribution exclusively for **Mac App Store** (`macOS 14.0+`, Universal `arm64 + x86_64`, App Sandbox, Hardened Runtime, zero network entitlement). Removed obsolete direct-download DMG/PKG packaging, automatic GitHub binary release jobs, Developer ID CI signing scripts, and legacy cross-platform documentation.
-- Updated all in-app Privacy, Support, Repository, Issues, EULA, and email (`tradingmangtay@gmail.com`) links across Settings, About, and the Help menu.
+- Updated all in-app Privacy, Support, Repository, Issues, EULA, and email (`tradingmangtay@gmail.com`) links across Settings, About, and the Help menu, and strengthened Turkish KVKK voluntary-support disclosures in `PRIVACY.md`.
 
 ### Complete Removal of AI, Machine Learning & Financial Recommendations
 - Architecturally removed all AI, ML, predictive modeling, Monte Carlo future equity simulation, Kelly/Quarter-Kelly risk sizing, AI Coach, AI Filter counterfactual replay, and personalized financial recommendation code and UI.
@@ -26,7 +26,7 @@ First release under the **Journivex** identity (`Journivex: Trading Journal`), p
 - **Daily Planner, Process Tracker & Reflection Journal:** Fully user-controlled daily planning templates, copy-previous-plan, transparent completion formulas (`completed / total × 100`), and descriptive personal reflection summaries.
 - **Historical Equity & Drawdown Lab:** Realized equity curve, high-water mark, underwater drawdown episodes, recovery durations, quarterly performance, return & R-multiple histograms, and period comparison.
 - **Reports & Exports:** 7 native local PDF templates (Daily, Weekly, Monthly, Account History, Strategy Comparison, Trade Review, Annual Historical Summary), full JSON backup/restore, and CSV import/export.
-- **Interactive 10-Step Product Tour:** Rewritten for Journivex on an isolated synthetic Demo Workspace with keyboard navigation, Reduce Motion, and VoiceOver support.
+- **Interactive 10-Step Product Tour:** Rewritten for Logverna on an isolated synthetic Demo Workspace with keyboard navigation, Reduce Motion, and VoiceOver support.
 
 ### Financial Calculation Corrections & Numerical Hardening
 - **Realized Exit Chronology:** Realized equity curves, realized drawdown, recovery durations, high-water marks, rolling expectancy, and realized daily/monthly P&L now sort and timestamp by actual recorded `exitDate` (with deterministic `(realizedDate, entryDate, id)` tie-breaking), while keeping entry timestamps for entry timing, session, and weekday analysis. Missing exit timestamps are tracked explicitly without fabricating closing times.
@@ -44,4 +44,4 @@ First release under the **Journivex** identity (`Journivex: Trading Journal`), p
 - Local-only storage on a single Mac (no cloud sync; use JSON backups to transfer data between Macs).
 - Historical closed-trade analytics only; live intraday brokerage equity rules cannot be verified without a broker feed.
 - Intel (`x86_64`) architecture is compiled and verified via `lipo`, while runtime testing was performed on Apple Silicon (`arm64`) hardware.
-- Formal legal trademark clearance for the name "Journivex" has not been completed; preliminary public searches identified similar existing marks (see `THIRD-PARTY-NOTICES.md` and `macos/Docs/FINAL-POLICY-AUDIT.md`).
+- Formal worldwide legal trademark clearance for the name "Logverna" has not been completed; preliminary public searches (App Store, GitHub, and web) found no exact match (see `THIRD-PARTY-NOTICES.md` and `macos/Docs/FINAL-POLICY-AUDIT.md`).

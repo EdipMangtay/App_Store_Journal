@@ -87,7 +87,7 @@ import AppKit
 
     func formattedStatus(at date: Date = Date()) -> (title: String, symbolName: String) {
         guard let store = storeProvider?() else {
-            return ("Journivex", "chart.line.uptrend.xyaxis")
+            return ("Logverna", "chart.line.uptrend.xyaxis")
         }
         let clock = KillzoneClockEngine.snapshot(at: date, preferences: store.preferences)
         let title = clock.menuBarLabel(
@@ -106,7 +106,7 @@ import AppKit
             button.target = self
             button.action = #selector(togglePopover(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "Journivex — \(AppAttribution.creditText)"
+            button.toolTip = "Logverna — \(AppAttribution.creditText)"
         }
         statusItem = item
         lastTitle = nil
@@ -150,7 +150,7 @@ import AppKit
         let status = formattedStatus(at: date)
         if status.symbolName != lastSymbolName {
             let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
-            let image = NSImage(systemSymbolName: status.symbolName, accessibilityDescription: "Journivex")?.withSymbolConfiguration(config)
+            let image = NSImage(systemSymbolName: status.symbolName, accessibilityDescription: "Logverna")?.withSymbolConfiguration(config)
             image?.isTemplate = true
             button.image = image
             lastSymbolName = status.symbolName
@@ -202,7 +202,7 @@ import AppKit
         } else {
             rootView = AnyView(
                 VStack(spacing: 10) {
-                    Text("JOURNIVEX").font(.headline)
+                    Text("LOGVERNA").font(.headline)
                     Button("Uygulamayı Aç") { [weak self] in
                         self?.popover.performClose(nil)
                         self?.openMainWindowAction?()
@@ -303,7 +303,7 @@ struct MenuBarAssistantView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("JOURNIVEX")
+                    Text("LOGVERNA")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .tracking(1.4)
                     Badge(text: store.selectedAccount.displayName, color: Palette.blue)

@@ -1,8 +1,9 @@
-# Journivex 7.0.0 — Final Production Release Report
+# Logverna 7.0.0 — Final Production Release Report
 
-- **Product:** Journivex (`Journivex: Trading Journal`)
-- **Subtitle:** `Trading Journal & Analytics`
-- **Version / Build:** `7.0.0` (`700`)
+- **Product / App Store Name:** `Logverna`
+- **Subtitles (EN / TR):** `Trading Journal & Analytics` / `İşlem Günlüğü ve Analiz`
+- **Slogan:** `Track. Review. Improve.`
+- **Version / Build:** `7.0.0` (`701`)
 - **Bundle Identifier (Preserved):** `com.liquidityedge.journal`
 - **Minimum macOS:** `14.0` (Sonoma)
 - **Architectures:** Universal (`arm64` Apple Silicon + `x86_64` Intel)
@@ -19,7 +20,7 @@
 |---|---|---|
 | **SOURCE DELIVERY COMPLETE** | **READY / VERIFIED** | Complete, self-contained macOS source tree, 0 compiler warnings, 78/78 native tests, 17/17 SwiftPM tests, 0 sanitizer findings, clean security scan, updated Mac App Store CI workflow. |
 | **GO — READY FOR TESTFLIGHT** | **CONDITIONAL ON APPLE SIGNING** | All software engineering, financial calculation, migration, privacy, UI, screenshot, and structural archive gates passed. Requires local `Apple Distribution` certificate & Team signing in Xcode before uploading to TestFlight. |
-| **GO — READY FOR APP REVIEW** | **NOT YET (MANUAL DEVELOPER STEPS REMAIN)** | Pending Apple Distribution signing, App Store Connect build number confirmation (`700` vs `701`), Organizer validation, TestFlight run, metadata/screenshot upload, and formal trademark review. |
+| **GO — READY FOR APP REVIEW** | **NOT YET (MANUAL DEVELOPER STEPS REMAIN)** | Pending local `Apple Distribution` signing for Build `701`, Organizer validation, TestFlight smoke check, App Store Connect metadata/screenshot update (`Logverna`), KVKK Gmail/GitHub transfer review, and formal trademark review. |
 
 > Passing engineering and pre-submission audits does **not** guarantee Apple App Store approval or legal trademark clearance.
 
@@ -70,8 +71,8 @@
 
 ## 4. Known Limitations & Remaining Manual Developer Actions
 
-1. **Apple Distribution Signing (Required Before Upload):** Local keychain contains only an `Apple Development` certificate (`47KN2R64TF`), not an `Apple Distribution` certificate. The local `.xcarchive` is **AD-HOC LOCAL ONLY** (valid for structural/bundle inspection, NOT uploadable to App Store Connect). The developer must configure `Apple Distribution` signing in Xcode locally and archive via **Product → Archive**.
-2. **Build Number Check (`700`):** No App Store Connect API credentials are stored locally to query previously uploaded builds for `com.liquidityedge.journal`. Verify in App Store Connect whether Build `700` was already uploaded; if so, increment `CURRENT_PROJECT_VERSION` to `701` before archiving.
-3. **Unresolved Trademark Clearance:** Preliminary public search identified potentially confusingly similar existing names — notably **`Journnex`** (an existing trading journal & analytics platform) and **`Journyx®`** (registered software mark). Formal legal trademark clearance has not been performed.
+1. **Apple Distribution Signing (Required Before Upload):** Local keychain contains only an `Apple Development` certificate (`47KN2R64TF`), not an `Apple Distribution` certificate. The local `.xcarchive` is **AD-HOC LOCAL ONLY** (valid for structural/bundle inspection, NOT uploadable to App Store Connect). The developer must configure `Apple Distribution` signing in `macos/Logverna.xcodeproj` locally and archive via **Product → Archive**.
+2. **Build Number (`701`):** Build `700` passed Apple pre-submission validation and was uploaded previously without being submitted for App Review. Build `701` is configured in `Logverna.xcodeproj` and validated automatically by `archive-appstore.sh`. Do not delete Build `700` prematurely; select Build `701` for final submission.
+3. **Preliminary Trademark & KVKK Transfer Verification:** Preliminary public searches on 2026-12-18 found **zero exact matches** for `"Logverna"` across Apple App Store, GitHub, and general web search (with phonetically similar `Logvera` on GitHub noted transparently), but formal legal trademark clearance across official registers has not been completed. Likewise, KVKK Article 9 international-transfer compliance for voluntary Gmail/GitHub support messages requires independent legal review.
 4. **Hardware / OS Runtime Coverage:** Runtime execution was verified on Apple Silicon (`arm64`) macOS. The Intel (`x86_64`) slice was compiled and verified via `lipo -archs`, and deployment target `macOS 14.0` was compiled cleanly, but neither physical Intel hardware nor macOS 14.x runtime execution was tested directly on this machine.
-5. **App Store Connect Submission Steps:** Update the existing app record (`com.liquidityedge.journal`) with the new name (`Journivex: Trading Journal`), EN/TR metadata, Privacy/Support URLs, EN/TR `2880 × 1800` screenshots, App Privacy (`Data Not Collected`), and export compliance, then validate in Xcode Organizer and test via TestFlight prior to App Review submission.
+5. **App Store Connect Submission Steps:** Update the existing app record (`com.liquidityedge.journal`) with final **Logverna** branding (`Logverna`, EN/TR subtitles, EN/TR metadata, Privacy/Support URLs, EN/TR `2880 × 1800` opaque RGB screenshots), upload Distribution-signed Build `701`, verify App Privacy (`Data Not Collected`) and export compliance, test via TestFlight, and submit for first public App Review.

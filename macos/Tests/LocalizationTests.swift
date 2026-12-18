@@ -1,6 +1,6 @@
 import XCTest
 #if SWIFT_PACKAGE
-@testable import LiquidityEdgeCore
+@testable import LogvernaCore
 #else
 @testable import LiquidityEdge
 #endif

@@ -80,7 +80,7 @@ import UniformTypeIdentifiers
         L10n.setLanguage(.turkish)
         let store = try JournalStore(demo: true)
         store.preferences.animations = false
-        if let appIconImg = NSImage(contentsOfFile: FileManager.default.currentDirectoryPath + "/LiquidityEdge/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png") {
+        if let appIconImg = NSImage(contentsOfFile: FileManager.default.currentDirectoryPath + "/Logverna/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png") {
             NSApp.applicationIconImage = appIconImg
         }
         let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
@@ -133,7 +133,7 @@ import UniformTypeIdentifiers
             print("Rendered \(name) (opaque RGB)")
         }
 
-        let testFolder = FileManager.default.temporaryDirectory.appendingPathComponent("liquidityedge-preview-" + UUID().uuidString)
+        let testFolder = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-preview-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: testFolder) }
         let empty = try JournalStore(demo: false, storageURL: testFolder.appendingPathComponent("Journal.store"))
         empty.preferences.animations = false

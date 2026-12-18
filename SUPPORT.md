@@ -1,4 +1,4 @@
-# Journivex — Support / Destek
+# Logverna — Support / Destek
 
 [English](#english) · [Türkçe](#türkçe)
 
@@ -13,7 +13,7 @@
 | **Official Support, Privacy & Security Email:** [tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com) | Private technical support, privacy requests, and private security vulnerability reports |
 | **GitHub Issues:** https://github.com/EdipMangtay/App_Store_Journal/issues | Optional public bug reports and feature suggestions |
 
-Support is provided by the developer, **Edip Mangtay**, on a best-effort basis. Voluntary support communications are completely separate from the application's local journal storage — Journivex never sends or attaches journal data automatically.
+Support is provided by the developer, **Edip Mangtay**, on a best-effort basis. Voluntary support communications are completely separate from the application's local journal storage — Logverna never sends or attaches journal data automatically.
 
 > [!WARNING]
 > **Do NOT share sensitive data** in GitHub Issues **or** routine support emails: never send real financial records, account numbers, broker or prop-firm credentials, trade histories, real P&L figures, private screenshots, full private JSON journal backups, CSV exports, or passwords. Routine support does not require them. GitHub Issues are public.
@@ -27,11 +27,11 @@ Support is provided by the developer, **Edip Mangtay**, on a best-effort basis. 
 
 ### How to Find Your Version & Build
 
-Open **Journivex → About Journivex** from the menu bar, or open **Settings → About**. Example format: `v7.0.0 (700)`.
+Open **Logverna → About Logverna** from the menu bar, or open **Settings → About**. Example format: `v7.0.0 (701)`.
 
 ### What to Include in a Support Request
 
-1. **Journivex version and build** (e.g. `7.0.0 (700)`).
+1. **Logverna version and build** (e.g. `7.0.0 (701)`).
 2. **macOS version** (Apple menu → **About This Mac**) and architecture (**Apple Silicon** or **Intel**).
 3. **Clear step-by-step reproduction steps** (what screen you were on and what actions you performed).
 4. **Expected result vs. actual result** (include any exact on-screen error message).
@@ -48,7 +48,7 @@ If a screenshot helps illustrate a layout or UI issue, switch to the built-in **
 
 ### Product Scope
 
-Journivex is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance.
+Logverna is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance.
 
 ### Related Links
 
@@ -68,7 +68,7 @@ Journivex is a personal trading journal and historical performance analytics app
 | **Resmî Destek, Gizlilik ve Güvenlik E-postası:** [tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com) | Özel teknik destek, gizlilik talepleri ve gizli güvenlik açığı bildirimleri |
 | **GitHub Issues:** https://github.com/EdipMangtay/App_Store_Journal/issues | İsteğe bağlı herkese açık hata bildirimleri ve özellik önerileri |
 
-Destek, geliştirici **Edip Mangtay** tarafından imkânlar ölçüsünde sağlanır. Gönüllü destek yazışmaları uygulamanın yerel günlük depolamasından tamamen ayrıdır — Journivex hiçbir zaman günlük verilerini otomatik olarak göndermez veya e-postalara eklemez.
+Destek, geliştirici **Edip Mangtay** tarafından imkânlar ölçüsünde sağlanır. Gönüllü destek yazışmaları uygulamanın yerel günlük depolamasından tamamen ayrıdır — Logverna hiçbir zaman günlük verilerini otomatik olarak göndermez veya e-postalara eklemez.
 
 > [!WARNING]
 > GitHub Issues'ta **veya** rutin destek e-postalarında **hassas verilerinizi paylaşmayın**: gerçek finansal kayıtları, hesap numaralarını, aracı kurum veya prop firma giriş bilgilerini, işlem geçmişini, gerçek K/Z tutarlarını, özel ekran görüntülerini, tam kişisel JSON yedeklerini, CSV dışa aktarımlarını veya şifreleri asla göndermeyin. Rutin destek için bunlar gerekmez. GitHub Issues herkese açıktır.
@@ -82,11 +82,11 @@ Destek, geliştirici **Edip Mangtay** tarafından imkânlar ölçüsünde sağla
 
 ### Sürüm ve Yapı Numarasını Bulma
 
-Menü çubuğundan **Journivex → Journivex Hakkında** yolunu veya **Ayarlar → Hakkında** bölümünü açın. Örnek: `v7.0.0 (700)`.
+Menü çubuğundan **Logverna → Logverna Hakkında** yolunu veya **Ayarlar → Hakkında** bölümünü açın. Örnek: `v7.0.0 (701)`.
 
 ### Destek Talebine Eklenecek Bilgiler
 
-1. **Journivex sürümü ve yapı numarası** (örn. `7.0.0 (700)`).
+1. **Logverna sürümü ve yapı numarası** (örn. `7.0.0 (701)`).
 2. **macOS sürümü** (Apple menüsü → **Bu Mac Hakkında**) ve mimari (**Apple Silicon** veya **Intel**).
 3. **Adım adım yeniden oluşturma adımları** (hangi ekranda hangi işlemleri yaptığınız).
 4. **Beklenen sonuç ve gerçekleşen sonuç** (varsa ekrandaki tam hata mesajıyla birlikte).
@@ -103,7 +103,7 @@ Bir arayüz sorununu göstermek için ekran görüntüsü gerekiyorsa yerleşik 
 
 ### Ürün Kapsamı
 
-Journivex, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez.
+Logverna, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez.
 
 ### İlgili Bağlantılar
 

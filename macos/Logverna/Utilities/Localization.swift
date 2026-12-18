@@ -1,4 +1,4 @@
-// Journivex bilingual (Turkish / English) localization table and runtime formatter.
+// Logverna bilingual (Turkish / English) localization table and runtime formatter.
 import Foundation
 
 enum AppLanguage: String, CaseIterable, Codable, Identifiable {
@@ -786,9 +786,9 @@ enum L10n {
         "Select at least one broken rule, or add a custom rule.": "En az bir kural ihlali seç veya özel kural ekle.",
         "Enter positive dollar risk to calculate net R.": "Net R hesaplamak için pozitif bir parasal risk gir.",
         "Session names cannot contain commas.": "Seans adları virgül içeremez.",
-        "Open Journivex from the installed application.": "Journivex'i kurulu uygulamadan aç.",
+        "Open Logverna from the installed application.": "Logverna'yı kurulu uygulamadan aç.",
         "Unable to display this image.": "Görsel gösterilemiyor.",
-        "Journivex could not start": "Journivex başlatılamadı",
+        "Logverna could not start": "Logverna başlatılamadı",
         "Journal backup": "Günlük yedeği",
         "Import backup": "Yedeği içe aktar",
         "Import": "İçe aktar",

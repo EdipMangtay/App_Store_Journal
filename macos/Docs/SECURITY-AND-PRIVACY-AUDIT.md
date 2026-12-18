@@ -1,6 +1,6 @@
-# Journivex 7.0.0 — Security & Privacy Audit Report
+# Logverna 7.0.0 — Security & Privacy Audit Report
 
-- **Product:** Journivex 7.0.0 (`700`) · **Bundle ID:** `com.liquidityedge.journal`
+- **Product:** Logverna 7.0.0 (`701`) · **Bundle ID:** `com.liquidityedge.journal`
 - **Audit Date:** 2026-12-18 · **Result:** **PASS** (Zero secrets, zero network entitlements, zero tracking/telemetry, verified sandbox & privacy manifest).
 
 ---
@@ -15,8 +15,8 @@
 | Advertising / tracking SDK | None | Verified — `NSPrivacyTracking = false`, `NSPrivacyTrackingDomains = []` |
 | External AI / ML services | None | Verified — zero AI/ML imports or endpoints |
 | Broker / trade execution connectivity | None | Verified — zero brokerage APIs or order-routing code |
-| Network client / server entitlement | Absent | Verified via `plutil` and `codesign -d --entitlements - --xml` on archived `Journivex.app` |
-| App Sandbox (`com.apple.security.app-sandbox`) | `true` | Verified in `LiquidityEdge.entitlements` and archived `Journivex.app` |
+| Network client / server entitlement | Absent | Verified via `plutil` and `codesign -d --entitlements - --xml` on archived `Logverna.app` |
+| App Sandbox (`com.apple.security.app-sandbox`) | `true` | Verified in `Logverna.entitlements` and archived `Logverna.app` |
 | User-selected file access (`com.apple.security.files.user-selected.read-write`) | `true` | Verified — used strictly for user-initiated `NSOpenPanel` / `NSSavePanel` JSON, CSV, PDF, and screenshot access |
 | Hardened Runtime | Enabled | Verified (`ENABLE_HARDENED_RUNTIME = YES`) in Release & Archive configs |
 | Export Compliance (`ITSAppUsesNonExemptEncryption`) | `false` | Verified in `Info.plist` (uses standard Apple OS APIs only; no custom encryption) |
@@ -41,7 +41,7 @@ Validated with `plutil -lint` and automated test (`ReleaseCertificationTests.tes
 2. **Owner-Only Backup Permissions:** Automatic local recovery snapshots (`Journal-Backups/`) are written atomically with `0600` POSIX permissions.
 3. **CSV Formula Injection Neutralization:** `CSVCodec.export` prefixes text fields beginning with `=`, `+`, `-`, `@`, `\t`, or `\r` with an apostrophe (`'`), verified by `AnalyticsTests.testCSVProtectsSpreadsheetCellsAndPreservesPreciseRecord`.
 4. **External Link Safety:** Privacy, Support, Repository, Issues, Apple EULA, and `mailto:tradingmangtay@gmail.com` links hand off via standard macOS `NSWorkspace` / SwiftUI `Link` without adding any network entitlement.
-5. **Clear Scope Separation:** `PRIVACY.md`, `SUPPORT.md`, and `Settings → Privacy / About` explicitly distinguish on-device local journal processing (zero developer collection) from voluntary support communications sent by email or public GitHub Issues.
+5. **Clear Scope Separation & KVKK Disclosure:** `PRIVACY.md`, `SUPPORT.md`, and `Settings → Privacy / About` explicitly distinguish on-device local journal processing (zero developer collection) from voluntary support communications sent by email or public GitHub Issues, include a structured Turkish KVKK Article 10/11 notice for voluntary support correspondence, and transparently flag Gmail/GitHub cross-border transfer verification (KVKK Article 9) for independent legal confirmation.
 
 ---
 

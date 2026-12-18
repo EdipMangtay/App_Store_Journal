@@ -3,15 +3,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION="${1:-$(tr -d '[:space:]' < VERSION)}"
-PROJECT_BUILD="$(xcodebuild -project LiquidityEdge.xcodeproj -scheme LiquidityEdge -configuration Release -showBuildSettings 2>/dev/null | awk -F ' = ' '/^[[:space:]]*CURRENT_PROJECT_VERSION =/{print $2; exit}' | tr -d '[:space:]')"
+PROJECT_BUILD="$(xcodebuild -project Logverna.xcodeproj -scheme Logverna -configuration Release -showBuildSettings 2>/dev/null | awk -F ' = ' '/^[[:space:]]*CURRENT_PROJECT_VERSION =/{print $2; exit}' | tr -d '[:space:]')"
 if [[ -z "$PROJECT_BUILD" ]]; then
-  echo "ERROR: Could not read CURRENT_PROJECT_VERSION from LiquidityEdge.xcodeproj." >&2
+  echo "ERROR: Could not read CURRENT_PROJECT_VERSION from Logverna.xcodeproj." >&2
   exit 1
 fi
 EXPECTED_BUILD="${BUILD_NUMBER:-$PROJECT_BUILD}"
-ARCHIVE_PATH="${ARCHIVE_OUTPUT_PATH:-$PWD/build/appstore/Journivex-$VERSION.xcarchive}"
-APP_BUNDLE="$ARCHIVE_PATH/Products/Applications/Journivex.app"
-ENTITLEMENTS="$PWD/LiquidityEdge/Resources/LiquidityEdge.entitlements"
+ARCHIVE_PATH="${ARCHIVE_OUTPUT_PATH:-$PWD/build/appstore/Logverna-$VERSION.xcarchive}"
+APP_BUNDLE="$ARCHIVE_PATH/Products/Applications/Logverna.app"
+ENTITLEMENTS="$PWD/Logverna/Resources/Logverna.entitlements"
 
 rm -rf "$ARCHIVE_PATH"
 mkdir -p "$(dirname "$ARCHIVE_PATH")"
@@ -37,8 +37,8 @@ else
 fi
 
 xcodebuild -quiet archive \
-  -project LiquidityEdge.xcodeproj \
-  -scheme LiquidityEdge \
+  -project Logverna.xcodeproj \
+  -scheme Logverna \
   -configuration Release \
   -archivePath "$ARCHIVE_PATH" \
   ARCHS='arm64 x86_64' \
@@ -62,7 +62,7 @@ ACTUAL_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
 ACTUAL_MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
 test "$ACTUAL_BUNDLE_ID" = "com.liquidityedge.journal"
-test "$ACTUAL_DISPLAY_NAME" = "Journivex"
+test "$ACTUAL_DISPLAY_NAME" = "Logverna"
 test "$ACTUAL_VERSION" = "$VERSION"
 test "$ACTUAL_BUILD" = "$EXPECTED_BUILD"
 test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$PLIST")" = "false"
@@ -70,13 +70,13 @@ test "$(/usr/libexec/PlistBuddy -c 'Print :LSApplicationCategoryType' "$PLIST")"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDevelopmentRegion' "$PLIST")" = "tr"
 test "$ACTUAL_MIN_OS" = "14.0"
 
-ARCHS="$(lipo -archs "$APP_BUNDLE/Contents/MacOS/Journivex")"
+ARCHS="$(lipo -archs "$APP_BUNDLE/Contents/MacOS/Logverna")"
 [[ " $ARCHS " == *' arm64 '* && " $ARCHS " == *' x86_64 '* ]] || {
   echo "Universal binary check failed: $ARCHS" >&2
   exit 1
 }
 
-ENT_XML="$(mktemp -t journivex-entitlements.XXXXXX.plist)"
+ENT_XML="$(mktemp -t logverna-entitlements.XXXXXX.plist)"
 trap 'rm -f "$ENT_XML"' EXIT
 codesign -d --entitlements - --xml "$APP_BUNDLE" > "$ENT_XML" 2>/dev/null
 plutil -lint "$ENT_XML" >/dev/null

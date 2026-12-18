@@ -1,10 +1,10 @@
-# Journivex 7.0.0 — Performance Optimization & Benchmark Report
+# Logverna 7.0.0 — Performance Optimization & Benchmark Report
 
-- **Product:** Journivex 7.0.0 (`700`) · **Date:** 2026-12-18
-- **Test Environment:** Apple Silicon (`arm64`, Apple M3 Pro), Release (`-O -whole-module-optimization`) isolated synthetic datasets, and sandboxed Universal Release `Journivex.app`.
+- **Product:** Logverna 7.0.0 (`701`) · **Date:** 2026-12-18
+- **Test Environment:** Apple Silicon (`arm64`, Apple M3 Pro), Release (`-O -whole-module-optimization`) isolated synthetic datasets, and sandboxed Universal Release `Logverna.app`.
 - **Important Measurement Distinction:**
   - Engine computation timings below measure pure Swift calculation latency in Release (`-O`) mode, separate from SwiftUI frame rendering.
-  - Full application launch timings measure end-to-end macOS launch of the sandboxed Release `Journivex.app` (`NSWorkspace.openApplication` until a normal-layer `layer=0` main window `>= 1024 × 680` appears).
+  - Full application launch timings measure end-to-end macOS launch of the sandboxed Release `Logverna.app` (`NSWorkspace.openApplication` until a normal-layer `layer=0` main window `>= 1024 × 680` appears).
   - Runtime measurements were performed on **Apple Silicon (`arm64`)**; Intel (`x86_64`) compilation was verified via `lipo -archs`, while physical Intel hardware runtime testing was **not** performed.
 
 ---
@@ -50,9 +50,9 @@
 
 ---
 
-## 4. Sandboxed Release Application Runtime Metrics (`Journivex.app`, Demo Mode)
+## 4. Sandboxed Release Application Runtime Metrics (`Logverna.app`, Demo Mode)
 
-Measured by launching the archived Universal Release `Journivex.app` (`JOURNAL_LAUNCH_DEMO=1`), recording time until `isFinishedLaunching && layer=0 main window >= 1024×680`, then sampling RSS and CPU after a 3-second idle settle window:
+Measured by launching the archived Universal Release `Logverna.app` (`JOURNAL_LAUNCH_DEMO=1`), recording time until `isFinishedLaunching && layer=0 main window >= 1024×680`, then sampling RSS and CPU after a 3-second idle settle window:
 
 | Run | Window Ready Time | Idle Resident Memory (RSS) | Idle CPU |
 |---|---:|---:|---:|

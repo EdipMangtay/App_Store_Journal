@@ -205,8 +205,11 @@ final class ReleaseCertificationTests: XCTestCase {
     @MainActor
     func testAIRemovalStaticAndRuntimeRegressionSuite() throws {
         // 1. Product identity, verified support/privacy URLs & required bilingual informational scope notices
-        XCTAssertEqual(AppAttribution.brandName, "Journivex")
-        XCTAssertEqual(AppAttribution.appStoreName, "Journivex: Trading Journal")
+        XCTAssertEqual(AppAttribution.brandName, "Logverna")
+        XCTAssertEqual(AppAttribution.appStoreName, "Logverna")
+        XCTAssertEqual(AppAttribution.subtitle, "Trading Journal & Analytics")
+        XCTAssertEqual(AppAttribution.subtitleTR, "İşlem Günlüğü ve Analiz")
+        XCTAssertEqual(AppAttribution.taglineEN, "Track. Review. Improve.")
         XCTAssertEqual(AppAttribution.bundleIdentifier, "com.liquidityedge.journal")
         XCTAssertEqual(AppAttribution.privacyPolicyURL.absoluteString, "https://github.com/EdipMangtay/App_Store_Journal/blob/main/PRIVACY.md")
         XCTAssertEqual(AppAttribution.supportURL.absoluteString, "https://github.com/EdipMangtay/App_Store_Journal/blob/main/SUPPORT.md")
@@ -216,11 +219,11 @@ final class ReleaseCertificationTests: XCTestCase {
         XCTAssertEqual(AppAttribution.supportMailtoURL.absoluteString, "mailto:tradingmangtay@gmail.com")
         XCTAssertEqual(
             AppAttribution.scopeNoticeEN,
-            "Journivex is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance."
+            "Logverna is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance."
         )
         XCTAssertEqual(
             AppAttribution.scopeNoticeTR,
-            "Journivex, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez."
+            "Logverna, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez."
         )
 
         // 2. Navigation structure has exact 12 deterministic pages, zero AI / Simulations destinations
@@ -249,7 +252,7 @@ final class ReleaseCertificationTests: XCTestCase {
         // 4. Static source-tree inspection: deleted AI/ML files must not exist & forbidden symbols must not appear
         let thisFileURL = URL(fileURLWithPath: #filePath)
         let macosRoot = thisFileURL.deletingLastPathComponent().deletingLastPathComponent()
-        let appSourceRoot = macosRoot.appendingPathComponent("LiquidityEdge", isDirectory: true)
+        let appSourceRoot = macosRoot.appendingPathComponent("Logverna", isDirectory: true)
         if FileManager.default.fileExists(atPath: appSourceRoot.path) {
             let deletedFiles = [
                 "Utilities/EdgeMLEngine.swift",
@@ -293,11 +296,21 @@ final class ReleaseCertificationTests: XCTestCase {
                         "Forbidden AI/ML/advisory token '\(token)' found in active app source \(url.lastPathComponent)"
                     )
                 }
+                if url.lastPathComponent != "LogvernaApp.swift" {
+                    XCTAssertFalse(
+                        contents.localizedCaseInsensitiveContains("Journivex"),
+                        "Obsolete Journivex brand token found in active app source \(url.lastPathComponent)"
+                    )
+                    XCTAssertFalse(
+                        contents.localizedCaseInsensitiveContains("Liquidity Edge"),
+                        "Obsolete Liquidity Edge brand token found in active app source \(url.lastPathComponent)"
+                    )
+                }
             }
             XCTAssertGreaterThanOrEqual(scannedSwiftFiles, 50, "Static scan must cover all active Swift source files")
 
             // 5. Entitlements static check: Sandbox enabled, user-selected files only, zero network entitlement
-            let entURL = appSourceRoot.appendingPathComponent("Resources/LiquidityEdge.entitlements")
+            let entURL = appSourceRoot.appendingPathComponent("Resources/Logverna.entitlements")
             let entData = try Data(contentsOf: entURL)
             let entPlist = try XCTUnwrap(PropertyListSerialization.propertyList(from: entData, format: nil) as? [String: Any])
             XCTAssertEqual(entPlist["com.apple.security.app-sandbox"] as? Bool, true)
@@ -588,7 +601,7 @@ final class ReleaseCertificationTests: XCTestCase {
 
     @MainActor
     func testTradeReviewDailyPlannerTemplatesCalendarNotesBatchTagAndUndo() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-features-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-features-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -676,7 +689,8 @@ final class ReleaseCertificationTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(doc.pageCount, 2, "Template \(template.rawValue) must generate valid PDF pages")
             let fullText = (0..<doc.pageCount).compactMap { doc.page(at: $0)?.string }.joined(separator: " ")
             let normalizedText = fullText.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
-            XCTAssertTrue(normalizedText.contains("JOURNIVEX"), "PDF must carry Journivex branding")
+            XCTAssertTrue(normalizedText.contains("LOGVERNA"), "PDF must carry Logverna branding")
+            XCTAssertFalse(normalizedText.localizedCaseInsensitiveContains("JOURNIVEX"), "PDF must not carry obsolete Journivex branding")
             XCTAssertTrue(normalizedText.contains(AppAttribution.scopeNoticeTR) || normalizedText.contains(AppAttribution.scopeNoticeEN),
                           "PDF footer must carry bilingual historical scope notice")
             XCTAssertFalse(normalizedText.localizedCaseInsensitiveContains("WALK-FORWARD"))
@@ -684,7 +698,7 @@ final class ReleaseCertificationTests: XCTestCase {
             XCTAssertFalse(normalizedText.localizedCaseInsensitiveContains("Quarter-Kelly"))
         }
 
-        // Legacy Liquidity Edge JSON backup compatibility (v2 workspace missing all new Journivex keys!)
+        // Legacy Liquidity Edge JSON backup compatibility (v2 workspace missing all new Logverna 7.0 keys!)
         let archive = try BackupService.archive(store)
         let encoded = try BackupService.encode(archive)
         var jsonObj = try XCTUnwrap(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
@@ -698,7 +712,7 @@ final class ReleaseCertificationTests: XCTestCase {
         let decodedLegacy = try BackupService.decode(legacyJSON)
         XCTAssertEqual(decodedLegacy.trades.count, store.trades.count)
 
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-legacy-compat-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-legacy-compat-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let targetStore = try JournalStore(demo: false, storageURL: dir.appendingPathComponent("Migrated.store"))
@@ -711,7 +725,7 @@ final class ReleaseCertificationTests: XCTestCase {
 
     @MainActor
     func testDatabaseAtomicityBackupRoundTripAndRetention() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-cert-db-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-cert-db-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -775,7 +789,7 @@ final class ReleaseCertificationTests: XCTestCase {
 
     @MainActor
     func testProductTourTenIterationsAndDemoIsolation() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("journivex-cert-tour-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("logverna-cert-tour-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 

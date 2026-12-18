@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum JournalPage: String, CaseIterable, Identifiable {
-    // Primary 12-item Journivex 7.0 Navigation Architecture
+    // Primary 12-item Logverna 7.0 Navigation Architecture
     case dashboard = "Overview"
     case trades = "Trading Journal"
     case calendar = "Calendar"
@@ -35,7 +35,7 @@ enum JournalPage: String, CaseIterable, Identifiable {
     static let managementPages: [JournalPage] = [.playbook, .accounts, .reports, .settings]
     static let primarySidebarPages: [JournalPage] = workspacePages + analysisPages + managementPages
 
-    /// Maps legacy raw values persisted in UserDefaults from Liquidity Edge v6/v7 into Journivex pages cleanly.
+    /// Maps legacy raw values persisted in UserDefaults from pre-rebrand releases into Logverna pages cleanly.
     static func fromPersistedRaw(_ raw: String?) -> JournalPage {
         guard let raw else { return .dashboard }
         if let direct = JournalPage(rawValue: raw) { return direct }

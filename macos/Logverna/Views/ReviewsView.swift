@@ -115,7 +115,7 @@ struct ReviewsView: View {
                 adjustment: reviewDraft.adjustment
             )
         )
-        let fileName = PDFReportService.sanitizedFileName(prefix: "Journivex-Review", period: reviewDraft.period, date: reviewDraft.date)
+        let fileName = PDFReportService.sanitizedFileName(prefix: "Logverna-Review", period: reviewDraft.period, date: reviewDraft.date)
         switch PDFReportService.exportWithSavePanel(request: request, suggestedFileName: fileName) {
         case .success(let url):
             return url

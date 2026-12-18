@@ -5,7 +5,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// Native local PDFKit report generator (100% vector CoreGraphics + PDFKit, zero cloud/network, zero AI).
-/// Supports 7 structured historical report templates with Journivex branding, equity curves,
+/// Supports 7 structured historical report templates with Logverna branding, equity curves,
 /// strategy tables, review notes, optional user screenshots, transparent metric definitions,
 /// and mandatory historical-data notices in every footer.
 enum PDFReportService {
@@ -156,7 +156,7 @@ enum PDFReportService {
         let auxInfo: [CFString: Any] = [
             kCGPDFContextTitle: request.title,
             kCGPDFContextAuthor: AppAttribution.developerName,
-            kCGPDFContextCreator: "Journivex — \(AppAttribution.creditText)",
+            kCGPDFContextCreator: "Logverna — \(AppAttribution.creditText)",
             kCGPDFContextSubject: "\(request.accountName) · \(request.periodLabel)"
         ]
         guard let consumer = CGDataConsumer(data: rawData as CFMutableData),
@@ -222,7 +222,7 @@ enum PDFReportService {
         var attrs = pdfDoc.documentAttributes ?? [:]
         attrs[PDFDocumentAttribute.titleAttribute] = request.title
         attrs[PDFDocumentAttribute.authorAttribute] = AppAttribution.developerName
-        attrs[PDFDocumentAttribute.creatorAttribute] = "Journivex — \(AppAttribution.creditText)"
+        attrs[PDFDocumentAttribute.creatorAttribute] = "Logverna — \(AppAttribution.creditText)"
         attrs[PDFDocumentAttribute.subjectAttribute] = "\(request.accountName) — \(request.periodLabel)"
         attrs[PDFDocumentAttribute.creationDateAttribute] = request.generatedAt
         pdfDoc.documentAttributes = attrs
@@ -320,7 +320,7 @@ enum PDFReportService {
         // Eyebrow
         drawText(
             ctx,
-            "JOURNIVEX  //  \(L10n.tr("TARİHSEL PERFORMANS RAPORU", en: "HISTORICAL PERFORMANCE REPORT"))",
+            "LOGVERNA  //  \(L10n.tr("TARİHSEL PERFORMANS RAPORU", en: "HISTORICAL PERFORMANCE REPORT"))",
             rect: CGRect(x: marginX, y: pageHeight - 28, width: contentWidth - 135, height: 14),
             font: .monospacedSystemFont(ofSize: 8.5, weight: .bold),
             color: cMintBright
@@ -392,7 +392,7 @@ enum PDFReportService {
 
         drawText(
             ctx,
-            "JOURNIVEX  //  \(subtitle)",
+            "LOGVERNA  //  \(subtitle)",
             rect: CGRect(x: marginX, y: pageHeight - 25, width: contentWidth - 160, height: 14),
             font: .monospacedSystemFont(ofSize: 8.5, weight: .bold),
             color: cMintBright
@@ -948,8 +948,8 @@ enum PDFReportService {
         drawText(
             ctx,
             L10n.tr(
-                "JOURNIVEX · \(AppAttribution.creditText) · %100 Yerel Cihaz İçi Rapor",
-                en: "JOURNIVEX · Developed by \(AppAttribution.developerName) · 100% On-Device Local Report"
+                "LOGVERNA · \(AppAttribution.creditText) · %100 Yerel Cihaz İçi Rapor",
+                en: "LOGVERNA · Developed by \(AppAttribution.developerName) · 100% On-Device Local Report"
             ),
             rect: CGRect(x: marginX, y: 24, width: contentWidth - 90, height: 11),
             font: .systemFont(ofSize: 7.4),

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------
-# Journivex — Repository Ignore Rules (Mac App Store Source)
+# Logverna — Repository Ignore Rules (Mac App Store Source)
 # Shared Xcode schemes (*.xcscheme), Package.swift, assets and
 # synthetic test fixtures are intentionally NOT ignored.
 # ---------------------------------------------------------------

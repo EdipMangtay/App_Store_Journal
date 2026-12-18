@@ -39,7 +39,7 @@ struct WelcomeExperienceView: View {
             VStack(spacing: 0) {
                 // Top quiet bar: Brand wordmark + quick EN/TR switcher
                 HStack {
-                    Text(verbatim: "Journivex")
+                    Text(verbatim: "Logverna")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.muted)
                     Spacer()
@@ -76,7 +76,7 @@ struct WelcomeExperienceView: View {
                         .shadow(color: Color.black.opacity(0.24), radius: 18, x: 0, y: 10)
                         .scaleEffect(logoVisible || !animate ? 1.0 : 0.88)
                         .opacity(logoVisible ? 1.0 : 0.0)
-                        .accessibilityLabel(Text(verbatim: "Journivex"))
+                        .accessibilityLabel(Text(verbatim: "Logverna"))
 
                     // Headline & subtitle
                     VStack(spacing: 12) {

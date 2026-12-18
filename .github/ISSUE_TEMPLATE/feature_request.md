@@ -7,7 +7,7 @@ labels: enhancement
 
 <!--
 PUBLIC ISSUE — do not share personal or financial records.
-Journivex is strictly a local historical trading journal. Feature requests for AI, machine learning,
+Logverna is strictly a local historical trading journal. Feature requests for AI, machine learning,
 trading signals, predictions, position-sizing/risk recommendations, broker connections, or automated
 trading are outside product scope.
 -->

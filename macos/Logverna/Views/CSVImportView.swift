@@ -153,7 +153,7 @@ struct CSVImportView: View {
     // MARK: - Step 2: Column Mapping
     private var columnMappingStep: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Panel(title: "SÜTUNLARI EŞLEŞTİRİN", subtitle: "CSV başlıklarını Journivex işlem alanlarıyla eşleyin.") {
+            Panel(title: L10n.tr("SÜTUNLARI EŞLEŞTİRİN", en: "MAP COLUMNS"), subtitle: L10n.tr("CSV başlıklarını Logverna işlem alanlarıyla eşleyin.", en: "Map CSV headers to Logverna trade fields.")) {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(targetFields, id: \.key) { field in
                         HStack {

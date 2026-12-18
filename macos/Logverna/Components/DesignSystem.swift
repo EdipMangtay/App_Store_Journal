@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Journivex 7.0 — Native macOS Design Token System.
+/// Logverna 7.0 — Native macOS Design Token System.
 /// Neutral graphite dark surfaces and clean paper light surfaces; semantic colors reserved strictly
 /// for positive/negative financial results, real risk warnings, and informational context.
 enum Palette {
@@ -467,7 +467,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Journivex 7.0 — Native Apple Typography Hierarchy (Section 6 Specification).
+/// Logverna 7.0 — Native Apple Typography Hierarchy (Section 6 Specification).
 /// Standard San Francisco system fonts; `monospacedDigit()` reserved for tabular numerical alignment.
 enum EdgeType {
     static let pageTitle = Font.system(size: 26, weight: .semibold)

@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import AppKit
 
-/// Journivex 7.0 — Native macOS 8-Section Settings Workspace.
+/// Logverna 7.0 — Native macOS 8-Section Settings Workspace.
 /// Works seamlessly inside both the main sidebar Settings destination and the native macOS `Settings` scene (⌘,).
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
@@ -941,7 +941,7 @@ struct SettingsView: View {
             let data = csv ? Data(try CSVCodec.export(store.trades).utf8) : try BackupService.encode(BackupService.archive(store))
             let panel = NSSavePanel()
             panel.allowedContentTypes = csv ? [.commaSeparatedText] : [.json]
-            panel.nameFieldStringValue = "Journivex-\(Date().formatted(.iso8601.year().month().day().dateSeparator(.dash)))\(csv ? ".csv" : ".json")"
+            panel.nameFieldStringValue = "Logverna-\(Date().formatted(.iso8601.year().month().day().dateSeparator(.dash)))\(csv ? ".csv" : ".json")"
             guard panel.runModal() == .OK, let url = panel.url else { return }
             try SandboxFileAccess.withScopedAccess(to: url) {
                 try data.write(to: url, options: .atomic)

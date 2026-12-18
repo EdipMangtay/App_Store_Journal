@@ -1,38 +1,38 @@
 <p align="center">
-  <img src="macos/LiquidityEdge/Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" alt="Journivex App Icon" width="96" height="96" />
+  <img src="macos/Logverna/Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" alt="Logverna App Icon" width="96" height="96" />
 </p>
 
-# Journivex: Trading Journal
+# Logverna
 
 **A native, local-first trading journal and historical performance analytics workstation for macOS.**
-*Understand your performance. Refine your process.*
+*Track. Review. Improve.*
 
 [English](#english) · [Türkçe](#türkçe) · [Privacy Policy](PRIVACY.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Third-Party Notices](THIRD-PARTY-NOTICES.md)
 
 | | |
 |---|---|
-| **App Store Name** | Journivex: Trading Journal |
-| **Subtitle** | Trading Journal & Analytics |
-| **Version / Build** | `7.0.0` (`700`) |
+| **App Store Name** | Logverna |
+| **Subtitle (EN / TR)** | `Trading Journal & Analytics` / `İşlem Günlüğü ve Analiz` |
+| **Version / Build** | `7.0.0` (`701`) |
 | **Platform** | macOS 14.0 (Sonoma) or later · Universal (`arm64` Apple Silicon + `x86_64` Intel) |
 | **Distribution** | Mac App Store exclusively · Free (no subscription, no ads, no IAP) |
-| **Availability Status** | **In final preparation for Mac App Store submission — not yet available on the Mac App Store.** |
+| **Availability Status** | **In final preparation for first public Mac App Store submission — not yet publicly available on the Mac App Store.** |
 | **Languages** | English, Turkish |
 | **Developer & Support** | Edip Mangtay · [tradingmangtay@gmail.com](mailto:tradingmangtay@gmail.com) |
 
-![Journivex Overview Dashboard](macos/AppStoreAssets/en-US/01-Overview-Dashboard.png)
+![Logverna Overview Dashboard](macos/AppStoreAssets/en-US/01-Overview-Dashboard.png)
 
-> **Informational Scope Notice (English):** Journivex is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance.
+> **Informational Scope Notice (English):** Logverna is a personal trading journal and historical performance analytics application. It does not provide investment advice, trading signals, brokerage services or personalized financial recommendations. Historical results do not guarantee future performance.
 >
-> **Kapsam Bildirimi (Türkçe):** Journivex, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez.
+> **Kapsam Bildirimi (Türkçe):** Logverna, kişisel işlem günlüğü ve geçmiş performans analizi uygulamasıdır. Yatırım tavsiyesi, işlem sinyali, aracılık hizmeti veya kişiselleştirilmiş finansal öneri sunmaz. Geçmiş sonuçlar gelecekteki performansı garanti etmez.
 
 ---
 
 ## English
 
-### What Journivex Does
+### What Logverna Does
 
-Journivex is built exclusively for **macOS** using Apple native frameworks (`SwiftUI`, `SwiftData`, `Swift Charts`, `AppKit`, `PDFKit`, `Accelerate`). It helps retail traders record trades, maintain a personal playbook, review execution discipline, and study their **recorded** historical performance completely offline on their Mac.
+Logverna is built exclusively for **macOS** using Apple native frameworks (`SwiftUI`, `SwiftData`, `Swift Charts`, `AppKit`, `PDFKit`, `Accelerate`). It helps retail traders record trades, maintain a personal playbook, review execution discipline, and study their **recorded** historical performance completely offline on their Mac.
 
 Every metric is calculated deterministically from recorded journal entries using transparent mathematical definitions:
 - **No artificial intelligence** and **no machine learning**.
@@ -57,7 +57,7 @@ Every metric is calculated deterministically from recorded journal entries using
 #### Management
 - **Playbook Library:** Organize personal strategy rules, checklists, ideal screenshots, notes, and linked historical statistics.
 - **Accounts & Records:** Personal, Evaluation, Funded, and custom account records with starting balance, realized trading P&L, manual deposits/withdrawals, fees, and user-defined rule comparisons (clearly flagging live-equity rules and missing exit timestamps as unverifiable from local history).
-- **Reports & Exports:** 7 native local PDF report templates (Daily, Weekly, Monthly, Account History, Strategy Comparison, Trade Review, Annual Historical Summary), full JSON backup/restore, and CSV import/export. Legacy Liquidity Edge JSON/CSV backups remain compatible.
+- **Reports & Exports:** 7 native local PDF report templates (Daily, Weekly, Monthly, Account History, Strategy Comparison, Trade Review, Annual Historical Summary), full JSON backup/restore, and CSV import/export. Previous-version JSON/CSV backups remain compatible.
 - **Interactive 10-Step Product Tour & Demo Workspace:** Runs strictly in isolated memory with synthetic demo trades without touching personal records.
 
 ### Screenshots (English — Retina `2880 × 1800`, Synthetic Demo Data)
@@ -94,26 +94,26 @@ Turkish screenshots (`2880 × 1800`) are stored in [`macos/AppStoreAssets/tr/`](
 swift test
 
 # Clean Debug build (unsigned)
-xcodebuild clean build -project LiquidityEdge.xcodeproj -scheme LiquidityEdge \
+xcodebuild clean build -project Logverna.xcodeproj -scheme Logverna \
   -configuration Debug CODE_SIGNING_ALLOWED=NO
 
 # Clean Universal Release build (arm64 + x86_64, unsigned)
-xcodebuild clean build -project LiquidityEdge.xcodeproj -scheme LiquidityEdge \
+xcodebuild clean build -project Logverna.xcodeproj -scheme Logverna \
   -configuration Release ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
 
 # Static Analyzer
-xcodebuild analyze -project LiquidityEdge.xcodeproj -scheme LiquidityEdge \
+xcodebuild analyze -project Logverna.xcodeproj -scheme Logverna \
   -configuration Debug CODE_SIGNING_ALLOWED=NO
 
 # Full native XCTest suite
-xcodebuild test -project LiquidityEdge.xcodeproj -scheme LiquidityEdge \
+xcodebuild test -project Logverna.xcodeproj -scheme Logverna \
   -destination 'platform=macOS' CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
 
 # Local sandboxed Mac App Store archive + structural validation (ad-hoc unless DEVELOPMENT_TEAM is set)
 bash Scripts/archive-appstore.sh 7.0.0
 ```
 
-**Mac App Store Signing:** This public repository contains no signing certificates or private keys. For App Store distribution, open `macos/LiquidityEdge.xcodeproj` in Xcode, configure your Apple Developer Team locally under *Signing & Capabilities*, archive with `Apple Distribution` signing, and validate in Xcode Organizer.
+**Mac App Store Signing:** This public repository contains no signing certificates or private keys. For App Store distribution, open `macos/Logverna.xcodeproj` in Xcode, configure your Apple Developer Team locally under *Signing & Capabilities*, archive with `Apple Distribution` signing, and validate in Xcode Organizer.
 
 ### Known Limitations & Rights
 
@@ -126,9 +126,11 @@ bash Scripts/archive-appstore.sh 7.0.0
 
 ## Türkçe
 
-### Journivex Nedir?
+### Logverna Nedir?
 
-Journivex, yalnızca **macOS** için Apple'ın yerel framework'leriyle (`SwiftUI`, `SwiftData`, `Swift Charts`, `AppKit`, `PDFKit`, `Accelerate`) geliştirilmiş, tamamen yerel ve çevrimdışı çalışan bir işlem günlüğü ve geçmiş performans analizi uygulamasıdır.
+Logverna, yalnızca **macOS** için Apple'ın yerel framework'leriyle (`SwiftUI`, `SwiftData`, `Swift Charts`, `AppKit`, `PDFKit`, `Accelerate`) geliştirilmiş, tamamen yerel ve çevrimdışı çalışan bir işlem günlüğü ve geçmiş performans analizi uygulamasıdır.
+
+*Kaydet. İncele. Geliştir.*
 
 Tüm metrikler kendi kayıtlı işlem geçmişinizden şeffaf ve deterministik formüllerle hesaplanır:
 - **Yapay zekâ** ve **makine öğrenmesi** yoktur.
@@ -139,7 +141,7 @@ Tüm metrikler kendi kayıtlı işlem geçmişinizden şeffaf ve deterministik f
 
 - **Çalışma Alanı:** Genel Bakış (gerçekleşen Net K/Z, kayıtlı ve işlem bakiyesi ayrımı, kazanma oranı, kâr faktörü, ortalama R, maksimum gerçekleşen düşüş, komisyonlar, özelleştirilebilir kartlar), İşlem Günlüğü (sıralanabilir masaüstü tablosu, Denetçi paneli, Hızlı/Gelişmiş Giriş, Ekran Görüntüsü Galerisi, Alınmayan İşlemler, toplu etiketleme, geri alma), Takvim (gerçekleşen günlük/haftalık/aylık sonuçlar ve gün notları) ve Günlük Planlayıcı + Süreç Takibi + Yansıma Günlüğü.
 - **Deterministik Geçmiş Analizi:** 14 boyutlu Tarihsel Performans Gezgini (çoklu para birimi korumalı), Tarihsel Sermaye ve Drawdown Laboratuvarı (gerçekleşen kapanış kronolojisi), kaynak işlemlere bağlı Günlük İçgörüleri, Wilson %95 güven aralıklı tarafsız Strateji Karşılaştırma Stüdyosu ve 6 soruluk geriye dönük İşlem İnceleme Stüdyosu.
-- **Yönetim:** Playbook Kütüphanesi, Hesaplar ve Kayıtlar (nakit akışı ve kullanıcı tanımlı limit karşılaştırmaları), 7 yerel PDF rapor şablonu + JSON/CSV yedekleme (eski Liquidity Edge yedekleriyle uyumlu) ve ayrı bellekte çalışan 10 adımlı etkileşimli Ürün Turu.
+- **Yönetim:** Playbook Kütüphanesi, Hesaplar ve Kayıtlar (nakit akışı ve kullanıcı tanımlı limit karşılaştırmaları), 7 yerel PDF rapor şablonu + JSON/CSV yedekleme (önceki sürüm yedekleriyle uyumlu) ve ayrı bellekte çalışan 10 adımlı etkileşimli Ürün Turu.
 
 ### Gizlilik, Destek ve Telif Hakkı
 

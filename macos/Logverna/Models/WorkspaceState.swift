@@ -122,7 +122,7 @@ struct DailyPlan: Codable, Identifiable, Equatable {
     var accountID: UUID
     var date = Date()
     var scenarios = "", instruments = "", liquidity = "", focus = "", limits = "", objectives = ""
-    // Backward-compatible Journivex 7.0 user-controlled planning fields
+    // Backward-compatible Logverna 7.0 user-controlled planning fields
     var tradingRules = ""
     var sessionSchedule = ""
     var plannedBreaks = ""
@@ -307,7 +307,7 @@ struct WorkspaceState: Codable {
     var showProcess = true
     var showR = true
 
-    // Backward-compatible Journivex 7.0 extensions (all decoded via decodeIfPresent)
+    // Backward-compatible Logverna 7.0 extensions (all decoded via decodeIfPresent)
     var planTemplates: [DailyPlanTemplate] = []
     var reflections: [BehaviorReflection] = []
     var accountCashFlows: [AccountCashFlow] = []

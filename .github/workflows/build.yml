@@ -65,7 +65,97 @@ jobs:
           if git -C .. grep -nE "BEGIN [A-Z0-9 ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}" -- ':!.github/workflows/build.yml'; then
             echo "Potential secret pattern detected in repository"; exit 1
           fi
-          echo "PASS: Static security, AI-removal, privacy manifest, and sandbox audit succeeded."
+          # 5. Confirm zero legacy Windows, direct-distribution, or obsolete installer files remain
+          for obsolete in \
+            Scripts/package-release.sh \
+            Scripts/install-local.py \
+            Scripts/configure-ci-signing.sh \
+            Scripts/compatibility-fixture.swift \
+            Packaging/requirements.plist \
+            ../windows ../ios ../INSTALLATION.md ../RELEASE-NOTES.md; do
+            if [[ -e "$obsolete" ]]; then echo "Obsolete legacy file present: $obsolete"; exit 1; fi
+          done
+          if git -C .. ls-files | grep -iE '\.(dmg|pkg|exe|msi|ipa|xcarchive|p12|p8|pem|key)$'; then
+            echo "Forbidden binary/installer/secret tracked in repository"; exit 1
+          fi
+          echo "PASS: Static security, AI-removal, privacy manifest, sandbox, and hygiene audit succeeded."
+
+      - name: Validate App Store screenshots (2880x1800 opaque RGB, no alpha) & metadata byte limits
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct, hashlib, subprocess, re, sys
+
+          # 1. Verify all 20 App Store screenshots (10 en-US + 10 tr) are 2880x1800 8-bit opaque RGB PNG (no alpha, no tRNS)
+          assets_root = pathlib.Path("AppStoreAssets")
+          en_files = sorted((assets_root / "en-US").glob("*.png"))
+          tr_files = sorted((assets_root / "tr").glob("*.png"))
+          loose_files = sorted(assets_root.glob("*.png"))
+          assert len(en_files) == 10, f"Expected 10 en-US screenshots, found {len(en_files)}"
+          assert len(tr_files) == 10, f"Expected 10 tr screenshots, found {len(tr_files)}"
+          assert len(loose_files) == 0, f"Unexpected loose screenshots in AppStoreAssets/: {loose_files}"
+
+          manifest_text = pathlib.Path("Docs/APP-STORE-ASSET-MANIFEST.md").read_text(encoding="utf-8")
+          for p in en_files + tr_files:
+              data = p.read_bytes()
+              assert data[:8] == b"\x89PNG\r\n\x1a\n", f"Not a valid PNG: {p}"
+              w, h, depth, ctype = struct.unpack(">IIBB", data[16:26])
+              assert (w, h) == (2880, 1800), f"{p}: expected 2880x1800, got {w}x{h}"
+              assert depth == 8 and ctype == 2, f"{p}: must be 8-bit opaque RGB (color_type=2), got depth={depth}, color_type={ctype}"
+              pos = 8
+              while pos < len(data):
+                  length = struct.unpack(">I", data[pos:pos+4])[0]
+                  chunk = data[pos+4:pos+8]
+                  assert chunk != b"tRNS", f"{p}: contains tRNS transparency chunk"
+                  pos += 12 + length
+              sips = subprocess.check_output(["sips", "-g", "hasAlpha", "-g", "space", str(p)], text=True)
+              assert "hasAlpha: no" in sips, f"{p}: sips reports alpha channel"
+              assert "space: RGB" in sips, f"{p}: sips reports non-RGB color space"
+              sha = hashlib.sha256(data).hexdigest()
+              assert sha in manifest_text, f"{p}: SHA-256 {sha} missing from Docs/APP-STORE-ASSET-MANIFEST.md"
+
+          # 2. Verify EN and TR App Store metadata character & UTF-8 byte limits
+          meta = pathlib.Path("Docs/APP-STORE-METADATA-AND-REVIEW-NOTES.md").read_text(encoding="utf-8")
+          for required in [
+              "com.liquidityedge.journal",
+              "7.0.0",
+              "https://github.com/EdipMangtay/App_Store_Journal/blob/main/PRIVACY.md",
+              "https://github.com/EdipMangtay/App_Store_Journal/blob/main/SUPPORT.md",
+              "tradingmangtay@gmail.com",
+          ]:
+              assert required in meta, f"Missing required metadata field: {required}"
+
+          sections = {
+              "en-US": meta.split("## 1. English")[1].split("## 2. Turkish")[0],
+              "tr": meta.split("## 2. Turkish")[1].split("## 3. Screenshot")[0],
+          }
+          for lang, sec in sections.items():
+              def grab_inline(heading):
+                  m = re.search(rf"### {heading}[^\n]*\n`([^`\n]+)`", sec)
+                  assert m, f"[{lang}] Could not parse {heading}"
+                  return m.group(1)
+              def grab_block(heading):
+                  m = re.search(rf"### {heading}[^\n]*\n```text\n(.*?)\n```", sec, re.S)
+                  assert m, f"[{lang}] Could not parse {heading}"
+                  return m.group(1)
+
+              name = grab_inline("App Name")
+              sub = grab_inline("Subtitle")
+              promo = grab_inline("Promotional Text")
+              kw = grab_inline("Keywords")
+              desc = grab_block("Description")
+              notes = grab_block("Release Notes")
+
+              assert len(name) <= 30, f"[{lang}] App Name > 30 chars: {len(name)}"
+              assert len(sub) <= 30, f"[{lang}] Subtitle > 30 chars: {len(sub)}"
+              assert len(promo) <= 170, f"[{lang}] Promo Text > 170 chars: {len(promo)}"
+              assert len(kw) <= 100, f"[{lang}] Keywords > 100 chars: {len(kw)}"
+              assert len(kw.encode("utf-8")) <= 100, f"[{lang}] Keywords > 100 UTF-8 bytes: {len(kw.encode('utf-8'))}"
+              assert len(desc) <= 4000, f"[{lang}] Description > 4000 chars: {len(desc)}"
+              assert len(notes) <= 4000, f"[{lang}] Release Notes > 4000 chars: {len(notes)}"
+              print(f"Metadata OK [{lang}]: name={len(name)}c, sub={len(sub)}c, promo={len(promo)}c, kw={len(kw)}c/{len(kw.encode('utf-8'))}B, desc={len(desc)}c, notes={len(notes)}c")
+
+          print("PASS: All 20 opaque RGB screenshots, manifest SHA-256 checksums, and EN/TR metadata limits validated!")
+          PY
 
       - name: SwiftPM core tests
         run: swift test

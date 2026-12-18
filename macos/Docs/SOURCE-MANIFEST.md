@@ -2,7 +2,7 @@
 
 - **Repository:** https://github.com/EdipMangtay/App_Store_Journal
 - **Branch:** `main`
-- **Previous Public Snapshot Commit:** `bc0a918bafc6ce5c9b369789c0bc99f8dd20d824`
+- **Previous Public Snapshot Commit:** `ac689b2f044b3f3cf66ea4083b36d3af993824a8`
 - **Pre-Transformation Legacy Base Revision (Reference Only):** `5395271`
 - **Product / App Store Name:** `Journivex` / `Journivex: Trading Journal`
 - **Bundle Identifier:** `com.liquidityedge.journal`
@@ -45,7 +45,7 @@ Generated artifacts are excluded by `.gitignore` and stored outside the public r
 
 | Artifact | Signing Status | Architecture | Binary Size | Universal Executable SHA-256 |
 |---|---|---|---|---|
-| `Journivex-7.0.0.xcarchive` → `Products/Applications/Journivex.app/Contents/MacOS/Journivex` | **AD-HOC LOCAL ONLY** (NOT Apple Distribution signed; structural validation only) | `x86_64 arm64` | 14 MB (Universal) | `7706c6b46bb12fcc566cb34454365c42671cb97827ecd8ab89c566bb59e4e9a4` |
+| `Journivex-7.0.0.xcarchive` → `Products/Applications/Journivex.app/Contents/MacOS/Journivex` | **AD-HOC LOCAL ONLY** (NOT Apple Distribution signed; structural validation only) | `x86_64 arm64` | 14 MB (Universal) | `4baf24212ae43e6d2a3d9bece652160bd2358ab857ca6fea3b516d4ac28d5cba` |
 
 ---
 
@@ -53,7 +53,7 @@ Generated artifacts are excluded by `.gitignore` and stored outside the public r
 
 - **Unique Automated Tests:** `78` (`AnalyticsTests`: 15, `LocalizationTests`: 2, `PersistenceTests`: 11, `ReleaseCertificationTests`: 15, `WorkstationTests`: 35)
 - **SwiftPM (`swift test`):** `17 / 17 PASS` (`0.65 s`)
-- **Native XCTest:** `78 / 78 PASS` (`18.87 s`, `0` failures)
+- **Native XCTest:** `78 / 78 PASS` (`19.82 s`, `0` failures)
 - **Thread Sanitizer (TSan):** `78 / 78 PASS` (`40.79 s`, `0` data races)
 - **Address Sanitizer (ASan):** `78 / 78 PASS` (`36.34 s`, `0` memory errors)
 - **Main Thread Checker (MTC):** `78 / 78 PASS` (`18.43 s`, `0` UI-thread issues)

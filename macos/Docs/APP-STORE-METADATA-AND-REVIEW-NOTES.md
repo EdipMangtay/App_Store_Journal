@@ -28,7 +28,7 @@
 ### Promotional Text (Limit: 170 chars · Actual: 162)
 `Understand your performance and refine your process. Record trades, compare strategies, inspect historical drawdowns, and generate PDF reports — 100% on your Mac.`
 
-### Keywords (Limit: 100 chars · Actual: 96)
+### Keywords (Limit: 100 UTF-8 bytes · Actual: 95 chars / 95 UTF-8 bytes)
 `trading journal,trade log,trading analytics,playbook,drawdown,calendar,forex,futures,stocks,mac`
 
 ### Description (Limit: 4,000 chars · Actual: 1,454)
@@ -82,8 +82,8 @@ Introducing Journivex 7.0.0 — a focused, purely deterministic, local-first his
 ### Promotional Text (Limit: 170 chars · Actual: 164)
 `Performansınızı anlayın, sürecinizi geliştirin. İşlemlerinizi kaydedin, stratejileri karşılaştırın, geçmiş düşüşleri inceleyin ve PDF raporlar alın — %100 Mac'te.`
 
-### Keywords (Limit: 100 chars · Actual: 97)
-`işlem günlüğü,trading journal,performans analizi,strateji defteri,takvim,drawdown,borsa,forex,mac`
+### Keywords (Limit: 100 UTF-8 bytes · Actual: 89 chars / 94 UTF-8 bytes)
+`işlem günlüğü,trading journal,performans analizi,strateji,takvim,drawdown,borsa,forex,mac`
 
 ### Description (Limit: 4,000 chars · Actual: 1,562)
 ```text

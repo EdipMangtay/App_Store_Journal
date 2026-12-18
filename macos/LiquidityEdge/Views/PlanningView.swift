@@ -166,7 +166,7 @@ struct PlanningView: View {
                 VStack(spacing: 16) {
                     plannerEditor(L10n.tr("Kişisel Günlük Hedefler", en: "Personal Daily Objectives"), text: $currentPlan.objectives, height: 84)
                     plannerEditor(L10n.tr("Kişisel İşlem Kurallarım", en: "Personal Trading Rules"), text: $currentPlan.tradingRules, height: 84)
-                    plannerTextField(L10n.tr("İzleyeceğim Enstrümanlar", en: "Instruments I Intend to Observe"), placeholder: "e.g. NQ, ES, XAUUSD", text: $currentPlan.instruments)
+                    plannerTextField(L10n.tr("İzleyeceğim Enstrümanlar", en: "Instruments I Intend to Observe"), placeholder: L10n.tr("örn. NQ, ES, XAUUSD", en: "e.g. NQ, ES, XAUUSD"), text: $currentPlan.instruments)
                     plannerTextField(L10n.tr("Seans Programım", en: "My Session Schedule"), placeholder: "e.g. London 02:00–05:00, NY AM 09:30–11:00", text: $currentPlan.sessionSchedule)
                     plannerEditor(L10n.tr("Kişisel Notlar ve Gözlemler", en: "Personal Notes & Market Observations"), text: $currentPlan.scenarios, height: 96)
                 }
@@ -174,7 +174,7 @@ struct PlanningView: View {
                 VStack(spacing: 16) {
                     plannerEditor(L10n.tr("Kişisel Strateji Odağım", en: "Personal Strategy Focus"), text: $currentPlan.focus, height: 84)
                     plannerEditor(L10n.tr("Kişisel Risk Limitlerim", en: "My Personal Risk Limits"), text: $currentPlan.limits, height: 84)
-                    plannerTextField(L10n.tr("Planlanan Molalar", en: "Planned Breaks"), placeholder: "e.g. 11:30–13:00 step away from charts", text: $currentPlan.plannedBreaks)
+                    plannerTextField(L10n.tr("Planlanan Molalar", en: "Planned Breaks"), placeholder: L10n.tr("örn. 11:30–13:00 ekran molası", en: "e.g. 11:30–13:00 step away from charts"), text: $currentPlan.plannedBreaks)
                     plannerEditor(L10n.tr("Gün Sonu Yansıması", en: "End-of-Day Reflection"), text: $currentPlan.endOfDayReflection, height: 96)
                 }
             }

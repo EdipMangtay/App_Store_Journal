@@ -1,7 +1,79 @@
 import SwiftUI
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
 @main struct RenderPreviews {
+    /// Converts a captured bitmap to a fully opaque 24-bit sRGB PNG (zero alpha channel, PNG color type 2)
+    /// as required by Apple Mac App Store Connect screenshot submission.
+    static func encodeOpaqueRGBPNG(from source: NSBitmapImageRep) throws -> Data {
+        guard let cgImage = source.cgImage else {
+            throw JournalError(message: "Could not obtain CGImage from bitmap.")
+        }
+        let width = cgImage.width
+        let height = cgImage.height
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+
+        // Composite onto a solid opaque dark canvas in 32-bit RGBX, then pack tightly to 24-bit RGB (3 bytes/pixel)
+        var rgbaBytes = [UInt8](repeating: 0, count: width * height * 4)
+        let rendered: Bool = rgbaBytes.withUnsafeMutableBytes { rawBuf in
+            guard let ptr = rawBuf.baseAddress,
+                  let ctx = CGContext(
+                    data: ptr,
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: width * 4,
+                    space: colorSpace,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+                  ) else { return false }
+            ctx.setFillColor(red: 0.075, green: 0.082, blue: 0.094, alpha: 1.0)
+            ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard rendered else {
+            throw JournalError(message: "Could not render opaque RGB context.")
+        }
+
+        var rgbBytes = [UInt8](repeating: 0, count: width * height * 3)
+        for i in 0..<(width * height) {
+            let s = i * 4
+            let d = i * 3
+            rgbBytes[d] = rgbaBytes[s]
+            rgbBytes[d + 1] = rgbaBytes[s + 1]
+            rgbBytes[d + 2] = rgbaBytes[s + 2]
+        }
+
+        let rgbData = Data(rgbBytes)
+        guard let provider = CGDataProvider(data: rgbData as CFData),
+              let opaqueCG = CGImage(
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bitsPerPixel: 24,
+                bytesPerRow: width * 3,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: false,
+                intent: .defaultIntent
+              ) else {
+            throw JournalError(message: "Could not construct 24-bit RGB CGImage.")
+        }
+
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(out as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
+            throw JournalError(message: "Could not initialize PNG destination.")
+        }
+        CGImageDestinationAddImage(dest, opaqueCG, nil)
+        guard CGImageDestinationFinalize(dest) else {
+            throw JournalError(message: "Could not finalize opaque RGB PNG.")
+        }
+        return out as Data
+    }
+
     @MainActor static func main() throws {
         _ = NSApplication.shared
         NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -56,11 +128,9 @@ import AppKit
             }
             host.cacheDisplay(in: host.bounds, to: bitmap)
             window.orderOut(nil)
-            guard let data = bitmap.representation(using: .png, properties: [:]) else {
-                throw JournalError(message: "Could not render \(name)")
-            }
+            let data = try encodeOpaqueRGBPNG(from: bitmap)
             try data.write(to: output.appendingPathComponent(name + ".png"))
-            print("Rendered \(name)")
+            print("Rendered \(name) (opaque RGB)")
         }
 
         let testFolder = FileManager.default.temporaryDirectory.appendingPathComponent("liquidityedge-preview-" + UUID().uuidString)
@@ -221,19 +291,15 @@ import AppKit
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.12))
             win.layoutIfNeeded()
             host.view.layoutSubtreeIfNeeded()
-            guard let bitmap = host.view.bitmapImageRepForCachingDisplay(in: host.view.bounds),
-                  let png = bitmap.representation(using: .png, properties: [:]) else {
+            guard let bitmap = host.view.bitmapImageRepForCachingDisplay(in: host.view.bounds) else {
                 win.orderOut(nil)
-                throw JournalError(message: "Could not render \(name)")
+                throw JournalError(message: "Could not allocate \(name)")
             }
             host.view.cacheDisplay(in: host.view.bounds, to: bitmap)
-            if let finalPng = bitmap.representation(using: .png, properties: [:]) {
-                try finalPng.write(to: output.appendingPathComponent(name + ".png"))
-            } else {
-                try png.write(to: output.appendingPathComponent(name + ".png"))
-            }
+            let finalPng = try encodeOpaqueRGBPNG(from: bitmap)
+            try finalPng.write(to: output.appendingPathComponent(name + ".png"))
             win.orderOut(nil)
-            print("Rendered \(name)")
+            print("Rendered \(name) (opaque RGB)")
         }
 
         try renderTourStep("tour-step1-welcome-dark", step: .welcome, workspace: enStore)

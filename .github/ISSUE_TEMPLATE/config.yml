@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private Support & Privacy Contact (tradingmangtay@gmail.com)
+    url: https://github.com/EdipMangtay/App_Store_Journal/blob/main/SUPPORT.md#contact-channels
+    about: Email tradingmangtay@gmail.com for private support or privacy requests. Never share financial records or journal backups.
+  - name: Report a Security Vulnerability Privately
+    url: https://github.com/EdipMangtay/App_Store_Journal/blob/main/SECURITY.md
+    about: Report security issues privately by email instead of opening a public GitHub issue.
+  - name: Support & Troubleshooting Guide
+    url: https://github.com/EdipMangtay/App_Store_Journal/blob/main/SUPPORT.md
+    about: How to locate your version/build and submit safe screenshots from the Demo Workspace.
